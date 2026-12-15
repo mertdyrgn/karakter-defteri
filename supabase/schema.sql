@@ -42,3 +42,26 @@ create policy "party update own" on public.party_members for update to authentic
 create policy "party delete own" on public.party_members for delete to authenticated using (user_id = (select auth.uid()));
 
 alter publication supabase_realtime add table public.party_members;
+
+-- Parti notları
+create table public.party_notes (
+  id uuid primary key default gen_random_uuid(),
+  code text not null check (code ~ '^[A-Z0-9]{6}$'),
+  author uuid default auth.uid() references auth.users(id) on delete set null,
+  author_name text not null default '' check (char_length(author_name) <= 40),
+  cat text not null default 'genel' check (cat in ('genel','gorev','npc','yer','esya','ipucu')),
+  body text not null check (char_length(body) between 1 and 2000),
+  done boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index party_notes_code_idx on public.party_notes (code);
+alter table public.party_notes enable row level security;
+create policy "notes read own party" on public.party_notes for select to authenticated using (code = (select private.my_party_code()));
+create policy "notes insert own party" on public.party_notes for insert to authenticated with check (code = (select private.my_party_code()) and author = (select auth.uid()));
+create policy "notes update own party" on public.party_notes for update to authenticated using (code = (select private.my_party_code())) with check (code = (select private.my_party_code()));
+create policy "notes delete own party" on public.party_notes for delete to authenticated using (code = (select private.my_party_code()));
+create or replace function private.party_notes_guard() returns trigger language plpgsql set search_path = '' as $$
+begin new.author := old.author; new.code := old.code; new.created_at := old.created_at; new.updated_at := now(); return new; end $$;
+create trigger party_notes_guard before update on public.party_notes for each row execute function private.party_notes_guard();
+alter publication supabase_realtime add table public.party_notes;
