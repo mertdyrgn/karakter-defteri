@@ -98,3 +98,18 @@ create policy "combat public insert dm" on public.combat_public for insert to au
 create policy "combat public update dm" on public.combat_public for update to authenticated using (private.is_dm(code)) with check (private.is_dm(code));
 create policy "combat public delete dm" on public.combat_public for delete to authenticated using (private.is_dm(code));
 alter publication supabase_realtime add table public.combat_public;
+
+-- ===== Çoklu DM (her DM'in ayrı paneli) =====
+-- party_dms: partinin DM'leri; kurucu (parties.dm) otomatik owner olur.
+-- dm_combat / combat_public artık (code, dm) anahtarlı; her DM yalnız kendi satırını yazar/okur (oyuncular yalnız combat_public'i okur).
+-- Üye partiden ayrılınca/çıkarılınca ya da DM'likten çıkarılınca DM verisi silinir ve rolü 'player' olur.
+-- (Tam SQL: Supabase migration'ları "multi_dm" ve "dm_gone_resets_role".)
+create table public.party_dms (code text not null check (code ~ '^[A-Z0-9]{6}$'), user_id uuid not null default auth.uid() references auth.users(id) on delete cascade, is_owner boolean not null default false, created_at timestamptz not null default now(), primary key (code, user_id));
+alter table public.party_dms enable row level security;
+create or replace function private.is_dm(c text) returns boolean language sql stable security definer set search_path = '' as $$ select exists (select 1 from public.party_dms where code = c and user_id = (select auth.uid())) $$;
+create or replace function private.is_owner(c text) returns boolean language sql stable security definer set search_path = '' as $$ select exists (select 1 from public.parties where code = c and dm = (select auth.uid())) $$;
+create policy "dms read own party" on public.party_dms for select to authenticated using (user_id = (select auth.uid()) or code = (select private.my_party_code()));
+create policy "dms join as co-dm" on public.party_dms for insert to authenticated with check (user_id = (select auth.uid()) and is_owner = false and code = (select private.my_party_code()));
+create policy "dms leave or owner removes" on public.party_dms for delete to authenticated using (user_id = (select auth.uid()) or private.is_owner(code));
+-- tetikleyiciler: parties_add_owner, party_role_guard (party_dms'e bakar), member_gone, dm_gone (veri temizliği + rol sıfırlama)
+-- dm_combat / combat_public (code, dm) ile yeniden kuruldu; politikalar: "dm combat own", "combat public read party", "combat public write/update/delete own".

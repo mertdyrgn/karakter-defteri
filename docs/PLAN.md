@@ -65,7 +65,8 @@ DM paneli dört alt modüle bölündü; her biri ayrı yayınlanır ve test edil
 
 - Modül 0 (güvenlik ağı) — tamamlandı.
 - Modül 1 (karakter paneli) — tamamlandı.
-- Modül 11a (DM temeli + inisiyatif) — tamamlandı. Test ortamı merkezi sahte sunucuya (`tests/mock_server.py`) taşındı; sekmeler arası localStorage gecikmesinin yol açtığı sahte hatalar giderildi.
+- Modül 11a (DM temeli + inisiyatif) — tamamlandı.
+- 11a eki: çoklu DM — bir partide birden çok DM; her DM'in paneli ve savaşı ayrı; ek DM'in savaşı varsayılan olarak oyunculara gizli; kurucu ek DM'leri çıkarabilir; DM'likten/partiden çıkanın DM verisi silinir. Test ortamı merkezi sahte sunucuya (`tests/mock_server.py`) taşındı; sekmeler arası localStorage gecikmesinin yol açtığı sahte hatalar giderildi.
 
 ## 4. Doğrulama
 

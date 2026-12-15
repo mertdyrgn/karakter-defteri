@@ -6,7 +6,7 @@ kuralları supabase/schema.sql ile aynı mantıkla burada uygulanır.
 """
 import copy, random, string, datetime
 
-TABLES = ['characters', 'party_members', 'party_notes', 'parties', 'dm_combat', 'combat_public']
+TABLES = ['characters', 'party_members', 'party_notes', 'parties', 'party_dms', 'dm_combat', 'combat_public']
 
 
 class MockSupabase:
@@ -21,7 +21,18 @@ class MockSupabase:
         return r and r['code']
 
     def is_dm(self, me, code):
+        return any(d['code'] == code and d['user_id'] == me for d in self.t['party_dms'])
+
+    def is_owner(self, me, code):
         return any(p['code'] == code and p['dm'] == me for p in self.t['parties'])
+
+    def cleanup_dm(self, code, user):
+        for k in ('dm_combat', 'combat_public'):
+            self.t[k] = [r for r in self.t[k] if not (r['code'] == code and r['dm'] == user)]
+
+    def member_gone(self, code, user):
+        self.t['party_dms'] = [d for d in self.t['party_dms'] if not (d['code'] == code and d['user_id'] == user)]
+        self.cleanup_dm(code, user)
 
     def in_use(self, code):
         return any(r['code'] == code for r in self.t['party_members']) or any(p['code'] == code for p in self.t['parties'])
@@ -37,10 +48,12 @@ class MockSupabase:
             return [r for r in rows if c and r['code'] == c]
         if table == 'parties':
             return [r for r in rows if r['dm'] == me or (c and r['code'] == c)]
+        if table == 'party_dms':
+            return [r for r in rows if r['user_id'] == me or (c and r['code'] == c)]
         if table == 'dm_combat':
-            return [r for r in rows if self.is_dm(me, r['code'])]
+            return [r for r in rows if r['dm'] == me and self.is_dm(me, r['code'])]
         if table == 'combat_public':
-            return [r for r in rows if r['code'] == c or self.is_dm(me, r['code'])]
+            return [r for r in rows if r['code'] == c or r['dm'] == me]
         return []
 
     @staticmethod
@@ -49,8 +62,12 @@ class MockSupabase:
             return (r['user_id'], r['id'])
         if table == 'party_members':
             return r['user_id']
-        if table in ('parties', 'dm_combat', 'combat_public'):
+        if table == 'parties':
             return r['code']
+        if table == 'party_dms':
+            return (r['code'], r['user_id'])
+        if table in ('dm_combat', 'combat_public'):
+            return (r['code'], r['dm'])
         return r['id']
 
     def changed(self):
@@ -88,15 +105,19 @@ class MockSupabase:
 
         if op == 'upsert':
             if table in ('dm_combat', 'combat_public'):
-                if not self.is_dm(me, row['code']):
+                if row.get('dm') != me or not self.is_dm(me, row['code']):
                     return denied
             elif row.get('user_id') != me:
                 return denied
             row = copy.deepcopy(row)
             if table == 'party_members' and row.get('role') == 'gm' and not any(
-                    x['code'] == row['code'] and x['dm'] == row['user_id'] for x in self.t['parties']):
+                    x['code'] == row['code'] and x['user_id'] == row['user_id'] for x in self.t['party_dms']):
                 row['role'] = 'player'
             k = self.key(table, row)
+            if table == 'party_members':
+                old = next((r for r in self.t[table] if self.key(table, r) == k), None)
+                if old and old['code'] != row['code']:
+                    self.member_gone(old['code'], old['user_id'])
             self.t[table] = [r for r in self.t[table] if self.key(table, r) != k] + [row]
             self.changed()
             return {'data': None, 'error': None}
@@ -107,6 +128,9 @@ class MockSupabase:
                 if row.get('dm') != me or any(x['code'] == row['code'] for x in self.t['parties']) or (
                         self.in_use(row['code']) and row['code'] != self.my_code(me)):
                     return denied
+            elif table == 'party_dms':
+                if row.get('user_id') != me or row.get('is_owner') or row.get('code') != self.my_code(me) or self.is_dm(me, row['code']):
+                    return denied
             elif table == 'party_notes':
                 if row.get('code') != self.my_code(me) or row.get('author') != me:
                     return denied
@@ -116,6 +140,8 @@ class MockSupabase:
             else:
                 return denied
             self.t[table].append(row)
+            if table == 'parties':
+                self.t['party_dms'] = [d for d in self.t['party_dms'] if not (d['code'] == row['code'] and d['user_id'] == row['dm'])] + [{'code': row['code'], 'user_id': row['dm'], 'is_owner': True}]
             self.changed()
             return {'data': None, 'error': None}
 
@@ -137,10 +163,21 @@ class MockSupabase:
                 dele = [r for r in rows if r['user_id'] == me]
             if table == 'parties':
                 dele = [r for r in rows if r['dm'] == me]
+            if table == 'party_dms':
+                dele = [r for r in rows if r['user_id'] == me or self.is_owner(me, r['code'])]
             if table in ('dm_combat', 'combat_public'):
-                dele = [r for r in rows if self.is_dm(me, r['code'])]
+                dele = [r for r in rows if r['dm'] == me]
             keys = {self.key(table, r) for r in dele}
+            gone = [r for r in self.t[table] if self.key(table, r) in keys]
             self.t[table] = [r for r in self.t[table] if self.key(table, r) not in keys]
+            for r in gone:
+                if table == 'party_members':
+                    self.member_gone(r['code'], r['user_id'])
+                if table == 'party_dms':
+                    self.cleanup_dm(r['code'], r['user_id'])
+                    for m in self.t['party_members']:
+                        if m['code'] == r['code'] and m['user_id'] == r['user_id'] and m.get('role') == 'gm':
+                            m['role'] = 'player'
             self.changed()
             return {'data': None, 'error': None}
 
