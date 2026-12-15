@@ -123,3 +123,8 @@ create policy "dms leave or owner removes" on public.party_dms for delete to aut
 -- dm_events.kind artık 'loot' da alır (oyuncu kabul ederse uygulanır; result {accepted|declined}).
 -- Kurucu DM'in party_dms satırı silinince parties satırı da silinir (on_dm_gone),
 -- parties satırı silinince kurucunun party_dms satırı silinir (party_gone tetikleyicisi).
+
+-- 2026-12-15: party_meta (parti adı), dm_private (DM'e özel hazırlık/notlar, (code,dm) başına),
+-- party_msgs (DM <-> oyuncu özel mesaj; oyuncu-oyuncu yasak), party_log (oturum günlüğü),
+-- private.recovery + set_recovery_code / has_recovery_code / reset_password_with_code (kurtarma kodu;
+-- 5 yanlış denemede 15 dk kilit; kod tek kullanımlık). Ayrıntı: migration "party_meta_private_msgs_log_recovery".

@@ -489,6 +489,29 @@ def main():
         new_rc = a.inner_text('#rcCode').strip(); a.click('#modalIn [data-m=close]')
         check('eski kod geçersiz, yeni kod verildi', new_rc != alice_rc and server.recovery.get('alice@oyuncu.karakterdefteri.app') == new_rc.replace('-', ''))
 
+        # 16. Rehberli seviye atlama
+        a.click('nav button[data-v=sheet]'); a.wait_for_timeout(100)
+        def mx(): return ev(a, '__t.hpMax(__t.cur)')
+        h0 = mx(); str0 = ev(a, '__t.cur.asi.str') or 0; con = ev(a, '__t.mod(__t.cur,"con")')
+        tap(a, '[data-a=levelup]'); a.wait_for_timeout(100)
+        check('seviye atlama sihirbazı açıldı (Fighter 5 → 6)', 'Fighter 5 → 6' in a.inner_text('#modalIn') and 'Yetenek artışı' in a.inner_text('#modalIn'))
+        a.select_option('#lvA1', 'str'); a.click('[data-m=lvdo]'); a.wait_for_timeout(150)
+        fl = ev(a, '__t.cur.classes')[0]['l']
+        check('Fighter 6 + ortalama HP + STR +2', fl == 6 and mx() == h0 + 6 + con and (ev(a, '__t.cur.asi.str') or 0) == str0 + 2, (fl, mx(), h0, con))
+        tap(a, '[data-a=lvundo]'); a.click('[data-m=lvundo]'); a.wait_for_timeout(150)
+        check('seviye atlama geri alındı', ev(a, '__t.cur.classes')[0]['l'] == 5 and mx() == h0 and (ev(a, '__t.cur.asi.str') or 0) == str0)
+        tap(a, '[data-a=levelup]'); a.select_option('#lvC', '1'); a.wait_for_timeout(100)
+        a.click('[data-lv="hp|roll"]'); a.wait_for_timeout(100)
+        roll = int(re.search(r'Zar: (\d+)', a.inner_text('#modalIn')).group(1))
+        check('büyü yuvası değişimi gösterilir', 'Büyü yuvaları' in a.inner_text('#modalIn'))
+        a.click('[data-m=lvdo]'); a.wait_for_timeout(150)
+        check('zarla HP (Wizard 4)', ev(a, '__t.cur.classes')[1]['l'] == 4 and mx() == h0 + roll + con, (roll, mx(), h0))
+        tap(a, '[data-a=levelup]'); a.select_option('#lvC', 'n:monk'); a.wait_for_timeout(100)
+        check('multiclass şart kontrolü', 'Multiclass' in a.inner_text('#modalIn'))
+        a.click('#modalIn [data-m=close]')
+        tap(a, '[data-a=lvundo]'); a.click('[data-m=lvundo]'); a.wait_for_timeout(150)
+        check('ikinci geri alma', mx() == h0)
+
         check('konsol/sayfa hatası yok', not errors, '; '.join(errors[:5]))
         br.close()
 

@@ -364,7 +364,7 @@ const pb=c=>Math.ceil(tl(c)/4)+1;
 const className=c=>c.classes.map(x=>CL[x.c].n+' '+x.l+(x.s?' ('+subName(x)+')':'')).join(' / ');
 function subName(x){if(x.s==='custom')return x.sn||'Özel';const s=CL[x.c].subs[x.s];return s?s.n:''}
 function hpMax(c){const h0=hpMax0(c);return exhLv(c)>=4?Math.max(1,Math.floor(h0/2)):h0}
-function hpMax0(c){if(c.hpOv!==''&&c.hpOv!=null)return +c.hpOv;const cm=mod(c,'con');let h=0;c.classes.forEach((x,i)=>{const d=CL[x.c].hd;for(let j=0;j<x.l;j++)h+=((i===0&&j===0)?d:d/2+1)+cm});if(c.race==='hill-dwarf')h+=tl(c);if(subOf(c,'sorcerer')==='draconic')h+=lvOf(c,'sorcerer');return Math.max(1,h)}
+function hpMax0(c){if(c.hpOv!==''&&c.hpOv!=null)return +c.hpOv;const cm=mod(c,'con');let h=0;const R=c.hpRolls||{};c.classes.forEach((x,i)=>{const d=CL[x.c].hd;for(let j=0;j<x.l;j++)h+=((i===0&&j===0)?d:(+R[x.c+':'+(j+1)]||d/2+1))+cm});if(c.race==='hill-dwarf')h+=tl(c);if(subOf(c,'sorcerer')==='draconic')h+=lvOf(c,'sorcerer');return Math.max(1,h)}
 const infBonus=c=>lvOf(c,'artificer')>=10?2:1;
 function itemInf(c,it){return c.infused.filter(x=>x.item===it.id).map(x=>INF.find(i=>i[0]===x.inf)).filter(Boolean)}
 function acCalc(c){const dm=mod(c,'dex');const ar=c.inv.find(i=>i.kind==='armor'&&i.eq);const sh=c.inv.some(i=>i.kind==='shield'&&i.eq);let ac;
@@ -851,7 +851,7 @@ function renderSheet(){const c=cur;const r=RACES[c.race]||RACES.custom;
  h+='</div>';
  // özellikler
  const chs=choicesFor(c);if(chs.length||lvOf(c,'artificer')>=2)h+='<div class="card"><h2>Sınıf Seçimleri</h2>'+chs.map(g=>'<div class="li" style="align-items:flex-start"><span class="n"><b>'+esc(g.t)+'</b> <span class="mute">'+CL[g.k].n+' · '+g.sel.length+'/'+g.max+'</span><br>'+(g.sel.length?g.sel.map(n=>'<span class="chip sel">'+esc(n)+'</span>').join(''):'<span class="mute">Henüz seçilmedi</span>')+'</span><button class="btn sm'+(g.sel.length<g.max?' b':'')+'" data-choose="'+g.id+'">Seç</button></div>').join('')+(lvOf(c,'artificer')>=2?'<div class="li" style="align-items:flex-start"><span class="n"><b>Infusion’lar</b> <span class="mute">Artificer · '+c.infKnown.length+'/'+CL.artificer.known[lvOf(c,'artificer')-1]+' bilinen, '+c.infused.length+'/'+infMax(c)+' aktif</span><br>'+(c.infKnown.length?c.infKnown.map(n=>'<span class="chip sel">'+esc(n)+'</span>').join(''):'<span class="mute">Henüz seçilmedi</span>')+'</span><button class="btn sm" data-a="goinf">Aç</button></div>':'')+'</div>';
- h+='<div class="card"><h2>Özellikler</h2><details><summary>Irk: '+esc(r.n)+'</summary><p>'+esc(r.t)+'</p></details>'+(c.bg?'<details><summary>Background: '+esc(c.bg)+'</summary><p class="mute">Background özelliklerini notlara yazabilirsin.</p></details>':'')+
+ h+='<div class="card"><h2>Özellikler</h2><details><summary>Irk: '+esc(r.n)+'</summary><p>'+esc(r.t)+'</p></details>'+(c.feats||[]).map((f,i)=>'<div class="li"><span class="n"><b>Feat:</b> '+esc(f.n)+' <span class="mute">(sv '+esc(f.l)+')</span></span><button class="btn sm" data-featdel="'+i+'">Sil</button></div>').join('')+(c.bg?'<details><summary>Background: '+esc(c.bg)+'</summary><p class="mute">Background özelliklerini notlara yazabilirsin.</p></details>':'')+
  c.classes.map(x=>{const C=CL[x.c];let f=C.f.filter(y=>y[0]<=x.l).map(y=>'<details><summary>'+y[1]+' <span class="tag">'+C.n+' '+y[0]+'</span></summary><p>'+y[2]+'</p></details>').join('');
   const asis=C.asi.filter(l=>l<=x.l);if(asis.length)f+='<details><summary>Ability Score Improvement ×'+asis.length+' <span class="tag">'+C.n+'</span></summary><p>'+ASI_TXT+' Seviyeler: '+asis.join(', ')+'.</p></details>';
   const S=C.subs[x.s];if(S)f+=S.f.filter(y=>y[0]<=x.l).map(y=>'<details><summary>'+y[1]+' <span class="tag t">'+S.n+'</span></summary><p>'+y[2]+'</p></details>').join('');
@@ -859,7 +859,7 @@ function renderSheet(){const c=cur;const r=RACES[c.race]||RACES.custom;
   else if(x.l>=C.subL)f+='<p class="mute">'+C.n+' alt sınıfı seçilmedi.</p>';return f}).join('')+'</div>';
  h+='<div class="card"><h2>Yeterlilikler & Notlar</h2><p class="mute">Zırh: '+c.classes.map(x=>CL[x.c].ar).join(' · ')+(subOf(c,'cleric')==='life'||subOf(c,'artificer')==='armorer'?' · ağır zırh':'')+(subOf(c,'bard')==='valor'?' · orta zırh, kalkan':'')+'<br>Silah: '+[...new Set(c.classes.flatMap(x=>CL[x.c].wp).concat(subOf(c,'bard')==='valor'||subOf(c,'artificer')==='battlesmith'?['martial']:[]))].join(', ')+(c.firearms?', ateşli silahlar':'')+'</p><label class="fl">Araçlar</label><input id="fTools" value="'+esc(c.tools)+'"><label class="fl">Diller</label><input id="fLang" value="'+esc(c.lang)+'"><label class="fl">Notlar (feat’ler, background, hikâye…)</label><textarea id="fNotes" rows="6">'+esc(c.notes)+'</textarea></div>';
  h+='</div></div>';
- h+='<div class="row" style="margin-bottom:16px"><button class="btn b" data-a="edit">Karakteri düzenle</button><button class="btn" data-a="levelup">Seviye atla</button><button class="btn" data-a="savem">Kayıt & yedek</button><button class="btn" data-a="export">Paylaş / Aktar</button><button class="btn r" data-a="del">Sil</button></div>';
+ h+='<div class="row" style="margin-bottom:16px"><button class="btn b" data-a="edit">Karakteri düzenle</button><button class="btn" data-a="levelup">Seviye atla</button>'+(c.lvSnap?'<button class="btn" data-a="lvundo">Seviye atlamayı geri al</button>':'')+'<button class="btn" data-a="savem">Kayıt & yedek</button><button class="btn" data-a="export">Paylaş / Aktar</button><button class="btn r" data-a="del">Sil</button></div>';
  $('#v-sheet').innerHTML=h}
 
 /* ================= BÜYÜLER ================= */
@@ -1421,6 +1421,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(d.skill){c.skills[d.skill]=((c.skills[d.skill]||0)+1)%3;rerender();return}
  if(d.exh){c.exh=Math.max(0,Math.min(6,exhLv(c)+(+d.exh)));const mx=hpMax(c);if(c.hp>mx)c.hp=mx;rerender();return}
  if(d.cond){c.conds=c.conds.includes(d.cond)?c.conds.filter(x=>x!==d.cond):c.conds.concat(d.cond);if(d.cond==='Unconscious')c.koAuto=0;concCheck(c);rerender();return}
+ if(d.featdel!=null){c.feats.splice(+d.featdel,1);rerender();return}
  if(d.ds){c.ds=c.ds==+d.ds?+d.ds-1:+d.ds;rerender();return}
  if(d.df){c.df=c.df==+d.df?+d.df-1:+d.df;rerender();return}
  if(d.res){const[k,i]=d.res.split('|');c.res[k]=toggleUse(c.res[k]||0,+i);rerender();return}
@@ -1449,6 +1450,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(isDM()&&(d.dmall||d.dmpc||d.dmpcond)){dmPcAction(d);return}
  if(isDM()&&d.dmroll){rollModalDM(d.dmroll);return}
  if(isDM()&&d.dmloot){lootModal(d.dmloot);return}
+ if(d.lv&&LV){lvClick(d.lv);return}
  if(isDM()&&d.dp){dpClick(d.dp);return}
  if(d.msg){msgThread(d.msg);return}
  if(d.loot){const[id,y]=d.loot.split('|');lootAnswer(id,y==='1');return}
@@ -1506,7 +1508,8 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(a==='pleave'){const old=party;party=null;combatStop();evStop();if(dmRollUnsub){try{dmRollUnsub()}catch(e){}dmRollUnsub=null}pendingReq=[];reqBar();partyDMs=[];combat=null;cpubs=[];dmView=false;notesStop();notes=[];if(unsubP){try{unsubP()}catch(e){}unsubP=null}members=[];initOrder=null;saveLocal();if(db&&uid&&old)try{db.doc('party/'+uid).delete().catch(()=>{})}catch(e){}renderParty();show('Partiden ayrıldın','✓','');return}
  if(a==='pcopy'){try{navigator.clipboard.writeText(party.code).then(()=>show('Kopyalandı',party.code,''),()=>show('Parti kodu',party.code,'Elle not al'))}catch(e){show('Parti kodu',party.code,'')}return}
  if(a==='pinit'){initOrder=allPartyChars().map(({c})=>{const r=1+Math.floor(Math.random()*20),b=initVal(c);return{n:c.name,r,b,t:r+b}}).sort((x,y)=>y.t-x.t||y.b-x.b);renderParty();return}
- if(a==='levelup'){if(tl(c)>=20)return;openM('<h2>Hangi sınıfta seviye atlıyorsun?</h2>'+c.classes.map((x,i)=>'<button class="btn p" style="width:100%;margin-top:8px" data-m="lvl" data-i="'+i+'">'+CL[x.c].n+' '+x.l+' → '+(+x.l+1)+'</button>').join('')+'<p class="mute">Yeni bir sınıfa multiclass için “Karakteri düzenle”yi kullan.</p><button class="btn" data-m="close" style="margin-top:8px">Vazgeç</button>');return}
+ if(a==='levelup'){lvStart();return}
+ if(a==='lvundo'){openM('<h2>Son seviye atlama geri alınsın mı?</h2><p>Karakter seviye atlamadan önceki haline döner (o andan sonraki HP ve slot değişiklikleri dahil).</p><div class="row"><button class="btn r" data-m="lvundo">Geri al</button><button class="btn" data-m="close">Vazgeç</button></div>');return}
  if(a==='del'){openM('<h2>'+esc(c.name)+' silinsin mi?</h2><p>Bu geri alınamaz. Önce yedek almak isteyebilirsin.</p><div class="row"><button class="btn r" data-m="dodel">Sil</button><button class="btn" data-m="close">Vazgeç</button></div>');return}
  if(a==='export'){openM('<h2>Yedekle / Aktar</h2><p class="mute">Bu metni kopyalayıp sakla; başka yerde “İçe aktar” ile geri yükle. Bir arkadaşının metnini buraya yapıştırıp içe aktarabilirsin de.</p><textarea id="expTxt" rows="8">'+esc(JSON.stringify(c))+'</textarea><div class="row" style="margin-top:8px"><button class="btn p" data-m="copy">Kopyala</button><button class="btn b" data-m="imp">Yeni karakter olarak içe aktar</button><button class="btn" data-m="close">Kapat</button></div>');return}
  if(a==='addinf'){addInfModal();return}
@@ -1548,6 +1551,8 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(m==='stats'){const s=Array.from({length:6},()=>{const r=rollDice('4d6').r.sort((p,q)=>q-p);return r[0]+r[1]+r[2]});show('4d6 (en düşük atılır) ×6',s.join(' · '),'Toplam '+s.reduce((p,q)=>p+q,0));return}
  if(m==='expr'){const r=rollDice($('#dExpr').value);if(r)show($('#dExpr').value,r.t,'['+r.r.join(', ')+'] '+sgn(r.b));else show('Formül','?','ör. 2d6+3');return}
  if(m==='std'){stdArray();return}
+ if(m==='lvdo'){lvDo();return}
+ if(m==='lvundo'){closeM();lvUndo();return}
  if(m==='lvl'){const x=c.classes[+d.i];x.l++;if(c.hpOv===''||c.hpOv==null)c.hp+=CL[x.c].hd/2+1+mod(c,'con')+(c.race==='hill-dwarf'?1:0)+(x.c==='sorcerer'&&x.s==='draconic'?1:0);closeM();const nf=CL[x.c].f.filter(f=>f[0]===x.l).map(f=>f[1]);if(CL[x.c].asi.includes(x.l))nf.push('ASI');if(x.l===CL[x.c].subL)nf.push('Alt sınıf seç');show('Seviye atladın!',CL[x.c].n+' '+x.l,nf.join(', ')||'Yeni özellik yok');renderAll();save(c);return}
  if(m==='imgdel'){editModal.img='';const pv=$('#cAvPrev');if(pv)pv.innerHTML=avatar({name:($('#cName')||{}).value||'?'},72);return}
  if(m==='savechar'){const x=editModal.c;x.img=imgOk(editModal.img)?editModal.img:'';x.name=$('#cName').value.trim()||'İsimsiz';x.race=$('#cRace').value;x.bg=$('#cBg').value;x.hpOv=$('#cHp').value;AB.forEach(a=>{x.base[a]=+$('#b_'+a).value||8;x.asi[a]=+$('#x_'+a).value||0});
@@ -1620,6 +1625,45 @@ async function forgotDo(){const email=toEmail($('#fgU').value),code=rcNorm($('#f
   msg.textContent=data==='locked'?'Çok fazla yanlış deneme. 15 dakika sonra tekrar dene.':data==='short'?'Şifre en az 6 karakter olmalı.':'Kullanıcı adı ya da kurtarma kodu yanlış.'}catch(e){msg.textContent='Bağlantı hatası, tekrar dene.'}}
 function pwModal(){openM('<h2>Şifre değiştir</h2><label class="fl">Yeni şifre</label><input id="pwA" type="password" autocomplete="new-password"><label class="fl">Yeni şifre (tekrar)</label><input id="pwB" type="password" autocomplete="new-password"><p class="mute" id="pwMsg"></p><div class="row" style="margin-top:6px"><button class="btn p" data-m="pwdo">Kaydet</button><button class="btn" data-m="close">Vazgeç</button></div>')}
 async function pwDo(){const a=$('#pwA').value,b=$('#pwB').value,msg=$('#pwMsg');if(a.length<6){msg.textContent='En az 6 karakter.';return}if(a!==b){msg.textContent='İki şifre aynı değil.';return}msg.textContent='Bekle…';const{error}=await sb.auth.updateUser({password:a});if(error){msg.textContent=AUTH_TR(error.message);return}closeM();show('Şifre değişti','✓','Diğer cihazlarda yeni şifreyle gir')}
+/* ================= REHBERLİ SEVİYE ATLAMA ================= */
+const MCREQ={barbarian:[['str']],bard:[['cha']],cleric:[['wis']],druid:[['wis']],fighter:[['str','dex']],monk:[['dex'],['wis']],paladin:[['str'],['cha']],ranger:[['dex'],['wis']],rogue:[['dex']],sorcerer:[['cha']],warlock:[['cha']],wizard:[['int']],artificer:[['int']]};
+function mcOk(c,k){return(MCREQ[k]||[]).every(g=>g.some(a=>score(c,a)>=13))}
+function mcTxt(k){return(MCREQ[k]||[]).map(g=>g.map(a=>ABN[a]).join(' ya da ')+' 13').join(' ve ')}
+let LV=null;
+function lvStart(){const c=cur;if(tl(c)>=20){show('Seviye 20','!','En yüksek seviyedesin');return}LV={ci:0,newc:'',hp:'avg',roll:null,man:'',asi:'p2',a1:'str',a2:'dex',feat:'',sub:''};lvRender()}
+function lvTarget(c){if(LV.newc)return{c:LV.newc,l:1,s:'',isNew:true};const x=c.classes[LV.ci];return{c:x.c,l:+x.l+1,s:x.s,isNew:false}}
+function lvRender(){const c=cur,t=lvTarget(c),C=CL[t.c],d=C.hd,cm=mod(c,'con');
+ const others=Object.keys(CL).filter(k=>!c.classes.some(x=>x.c===k));
+ const sel='<label class="fl">Sınıf</label><select id="lvC">'+c.classes.map((x,i)=>'<option value="'+i+'"'+(!LV.newc&&LV.ci===i?' selected':'')+'>'+CL[x.c].n+' '+x.l+' → '+(+x.l+1)+'</option>').join('')+'<optgroup label="Yeni sınıf (multiclass)">'+others.map(k=>'<option value="n:'+k+'"'+(LV.newc===k?' selected':'')+'>'+CL[k].n+' 1'+(mcOk(c,k)?'':' (şart yok)')+'</option>').join('')+'</optgroup></select>';
+ let warn='';if(LV.newc){const bad=[];if(!mcOk(c,LV.newc))bad.push(CL[LV.newc].n+' için '+mcTxt(LV.newc));c.classes.forEach(x=>{if(!mcOk(c,x.c))bad.push(CL[x.c].n+' için '+mcTxt(x.c))});warn=bad.length?'<p style="color:var(--red)">Multiclass şartı karşılanmıyor: '+esc(bad.join('; '))+'. DM izin verirse yine de devam edebilirsin.</p>':'<p class="mute">Multiclass şartları tamam. Yeni sınıftan sadece sınırlı yeterlilik alırsın (PHB s.164).</p>'}
+ const first=!c.classes.length;const avg=d/2+1;
+ const hpBox=(t.isNew||t.l>1)?'<h3>Can puanı</h3><div class="row">'+[['avg','Ortalama ('+avg+')'],['roll','Zar at (1d'+d+')'],['man','Elle']].map(([k,v])=>'<button class="chip'+(LV.hp===k?' sel':'')+'" data-lv="hp|'+k+'">'+v+'</button>').join('')+'</div>'+(LV.hp==='roll'?'<p>'+(LV.roll?'Zar: <b>'+LV.roll+'</b> ':'')+'<button class="btn sm b" data-lv="roll">'+(LV.roll?'Yeniden at':'At')+'</button></p>':'')+(LV.hp==='man'?'<input id="lvMan" type="number" inputmode="numeric" min="1" max="'+d+'" placeholder="1–'+d+'" value="'+esc(LV.man)+'">':'')+'<p class="mute">Kazanılan HP = seçilen değer '+sgn(cm)+' (CON).</p>':'';
+ const feats=C.f.filter(f=>f[0]===t.l);const sub=t.s&&C.subs&&C.subs[t.s];const sfeats=sub&&sub.f?sub.f.filter(f=>f[0]===t.l):[];
+ const needSub=t.l===C.subL&&!t.s&&C.subs;
+ let h='<h2>Seviye atla</h2>'+sel+warn+hpBox+
+  '<h3>'+C.n+' '+t.l+' ile gelenler</h3>'+(feats.concat(sfeats).length?feats.concat(sfeats).map(f=>'<details><summary>'+esc(f[1])+'</summary><p>'+esc(f[2]||'')+'</p></details>').join(''):'<p class="mute">Bu seviyede yeni sınıf özelliği yok.</p>');
+ if(needSub)h+='<h3>Alt sınıf</h3><select id="lvSub"><option value="">Sonra seçerim</option>'+Object.entries(C.subs).map(([k,v])=>'<option value="'+k+'"'+(LV.sub===k?' selected':'')+'>'+esc(v.n)+(v.src?' ('+esc(v.src)+')':'')+'</option>').join('')+'</select>';
+ if(C.asi.includes(t.l)&&!t.isNew){h+='<h3>Yetenek artışı ya da feat</h3><div class="row">'+[['p2','+2 bir yeteneğe'],['p11','+1 iki yeteneğe'],['feat','Feat']].map(([k,v])=>'<button class="chip'+(LV.asi===k?' sel':'')+'" data-lv="asi|'+k+'">'+v+'</button>').join('')+'</div>';
+  const abSel=(id,v)=>'<select id="'+id+'">'+AB.map(a=>'<option value="'+a+'"'+(v===a?' selected':'')+(score(c,a)>=20?' disabled':'')+'>'+ABN[a]+' ('+score(c,a)+')</option>').join('')+'</select>';
+  h+=LV.asi==='p2'?abSel('lvA1',LV.a1):LV.asi==='p11'?'<div class="grid2">'+abSel('lvA1',LV.a1)+abSel('lvA2',LV.a2)+'</div>':'<input id="lvFeat" maxlength="40" placeholder="Feat adı (ör. War Caster)" value="'+esc(LV.feat)+'"><p class="mute">Feat’in bir yetenek artışı varsa Ek ASI alanından ekle.</p>'}
+ const before=slotTable(c).join(','),bs=c.classes.map(x=>({...x}));if(t.isNew)c.classes.push({c:t.c,l:1,s:'',sn:''});else c.classes[LV.ci].l++;const after=slotTable(c).join(',');c.classes=bs;
+ if(before!==after)h+='<h3>Büyü yuvaları</h3><p>'+(after.split(',').map((v,i)=>+v?(i+1)+'. sv: '+v+(+(before.split(',')[i]||0)!==+v?' (+'+(+v-(+(before.split(',')[i]||0)))+')':''):'').filter(Boolean).join(' · '))+'</p><p class="mute">Yeni büyü öğrenebilir ya da hazırlayabilirsin; Büyü sekmesinden seç.</p>';
+ h+='<div class="row" style="margin-top:12px"><button class="btn p" data-m="lvdo">Seviye atla</button><button class="btn" data-m="close">Vazgeç</button></div>';
+ openM(h);const s=$('#lvC');s.onchange=()=>{const v=s.value;if(v.startsWith('n:')){LV.newc=v.slice(2)}else{LV.newc='';LV.ci=+v}LV.roll=null;lvRender()};
+ ['lvA1','lvA2'].forEach((id,i)=>{const e=document.getElementById(id);if(e)e.onchange=()=>{LV[i?'a2':'a1']=e.value}});const f=$('#lvFeat');if(f)f.oninput=()=>{LV.feat=f.value};const m=$('#lvMan');if(m)m.oninput=()=>{LV.man=m.value};const sb2=$('#lvSub');if(sb2)sb2.onchange=()=>{LV.sub=sb2.value}}
+function lvClick(v){const[a,b]=v.split('|');if(a==='hp'){LV.hp=b;if(b==='roll'&&!LV.roll)LV.roll=1+Math.floor(Math.random()*CL[lvTarget(cur).c].hd)}if(a==='roll')LV.roll=1+Math.floor(Math.random()*CL[lvTarget(cur).c].hd);if(a==='asi')LV.asi=b;lvRender()}
+function lvDo(){const c=cur,t=lvTarget(c),d=CL[t.c].hd;let die=d/2+1;
+ if(LV.hp==='roll'){if(!LV.roll){show('Önce zar at','!','');return}die=LV.roll}if(LV.hp==='man'){const v=Math.floor(+LV.man);if(!(v>=1&&v<=d)){show('HP 1–'+d+' arası olmalı','!','');return}die=v}
+ if(C_ASI(c,t)&&LV.asi==='p11'&&LV.a1===LV.a2){show('İki farklı yetenek seç','!','');return}
+ const snap=JSON.parse(JSON.stringify(c));delete snap.lvSnap;delete snap.dmlog;const mx0=hpMax(c);
+ if(t.isNew)c.classes.push({c:t.c,l:1,s:LV.sub||'',sn:''});else{const x=c.classes[LV.ci];x.l++;if(LV.sub&&!x.s)x.s=LV.sub}
+ c.hpRolls=c.hpRolls||{};if(die!==d/2+1)c.hpRolls[t.c+':'+t.l]=die;else delete c.hpRolls[t.c+':'+t.l];
+ const got=[];if(C_ASI(c,t)){if(LV.asi==='feat'){const n=(LV.feat||'').trim().slice(0,40);if(n){c.feats=(c.feats||[]).concat({n,l:tl(c)});got.push('Feat: '+n)}}else if(LV.asi==='p2'){c.asi[LV.a1]=(+c.asi[LV.a1]||0)+2;got.push(ABN[LV.a1]+' +2')}else{c.asi[LV.a1]=(+c.asi[LV.a1]||0)+1;c.asi[LV.a2]=(+c.asi[LV.a2]||0)+1;got.push(ABN[LV.a1]+' +1, '+ABN[LV.a2]+' +1')}}
+ if(c.hpOv===''||c.hpOv==null){const g=hpMax(c)-mx0;c.hp=Math.max(0,(c.hp==null?mx0:c.hp)+g);got.unshift('+'+g+' HP')}
+ c.lvSnap=JSON.stringify(snap);closeM();LV=null;plog('level',c.name+' '+CL[t.c].n+' '+t.l+'. seviyeye çıktı (toplam '+tl(c)+')');
+ show('Seviye atladın!',CL[t.c].n+' '+t.l,got.join(' · '));renderAll();save(c)}
+function C_ASI(c,t){return CL[t.c].asi.includes(t.l)&&!t.isNew}
+function lvUndo(){const c=cur;if(!c.lvSnap)return;try{const s=JSON.parse(c.lvSnap);const keep={dmlog:c.dmlog,id:c.id};Object.keys(c).forEach(k=>delete c[k]);Object.assign(c,s,keep);delete c.lvSnap;renderAll();save(c);show('Seviye atlama geri alındı','✓','')}catch(e){}}
 /* ================= TELEFON UYGULAMASI (PWA) ================= */
 let instEv=null;const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const isIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);

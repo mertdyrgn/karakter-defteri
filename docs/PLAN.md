@@ -72,6 +72,14 @@ DM paneli dört alt modüle bölündü; her biri ayrı yayınlanır ve test edil
 - Modül 11b (adım C) — DM gizli zarı (oyuncuya hiçbir şey gitmez; oyuncunun durumları hesaba katılır) ve oyuncudan zar isteği (oyuncuda alt çubuk → tek dokunuşla atar, sonuç DM'e döner). DC yalnız DM cihazında kalır, oyuncuya gönderilmez.
 - Modül 11c (ganimet) — DM tek oyuncuya ya da tüm partiye para (cp/sp/ep/gp/pp), XP ve eşya gönderir; tüm partiye gönderimde para/XP eşit bölünebilir. Oyuncu kabul etmeden karaktere dokunulmaz; kabul edilen ödül geri alınabilir. SRD eşya adları ve DM kitaplığı eşyaları tam özellikle gider. Eşya sekmesine “Para ve XP” kartı eklendi.
 - “Oyuncu ol” — her DM (kurucu dahil) hem parti sekmesinden hem DM panelinden oyuncuya dönebilir; DM verisi silinir, parti sahipsiz kalırsa “DM ol” yeniden çıkar.
+- Parti adı — kurarken ya da sonradan; partideki herkes değiştirebilir.
+- Concentration + ölüm save'leri — hasarda otomatik CON save isteği (DC max(10, hasar/2)); Incapacitated/0 HP bozar; 0 HP'de Unconscious, sırası gelince ölüm save'i isteği, büyük hasarda anında ölüm, 0 HP'de hasar = başarısız save.
+- Şifre kurtarma — yeni hesapta tek kullanımlık kurtarma kodu; giriş ekranında "Şifremi unuttum"; hesapta şifre değiştir / yeni kod.
+- Modül 11d — DM hazırlığı hesapta (karşılaşmalar + 2014 DMG zorluk hesabı, NPC defteri, DM notları, zar/ödül geçmişi); sadece o DM görür.
+- Modül 11e — DM ↔ oyuncu özel mesajları (oyuncular kendi aralarında yazışamaz).
+- Oturum günlüğü — DM'den gelen hasar/iyileştirme/durum, ödüller, savaş başlangıç/bitiş, 0 HP, ölüm, concentration, seviye atlama; güne göre gruplu.
+- Telefon uygulaması — manifest + service worker + ikonlar; iPhone (Safari → Ana Ekrana Ekle) ve Android (Chrome → Uygulamayı yükle); internetsiz açılış.
+- Modül 6 (kısmi) — rehberli seviye atlama: sınıf / multiclass (şart kontrolü), HP ortalama/zar/elle (zarlar kaydedilir), yeni özellikler, alt sınıf, ASI ya da feat, büyü yuvası farkı, geri alma.
 
 ## 4. Doğrulama
 
