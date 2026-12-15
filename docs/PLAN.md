@@ -70,6 +70,8 @@ DM paneli dört alt modüle bölündü; her biri ayrı yayınlanır ve test edil
 - Durum etkileri (adım A) — 2014 kurallarıyla durumlar zarlara otomatik etki eder (Poisoned → saldırı/kontrol dezavantajı, Paralyzed/Stunned → STR/DEX save otomatik başarısız, Restrained → hız 0 vb.); Exhaustion 0–6 seviye; avantaj+dezavantaj birbirini götürür.
 - DM → oyuncu (adım B) — hasar, iyileştirme, geçici HP, durum ver/kaldır, exhaustion ±; tek karaktere veya tüm partiye; oyuncunun sayfasında DM günlüğü ve geri al.
 - Modül 11b (adım C) — DM gizli zarı (oyuncuya hiçbir şey gitmez; oyuncunun durumları hesaba katılır) ve oyuncudan zar isteği (oyuncuda alt çubuk → tek dokunuşla atar, sonuç DM'e döner). DC yalnız DM cihazında kalır, oyuncuya gönderilmez.
+- Modül 11c (ganimet) — DM tek oyuncuya ya da tüm partiye para (cp/sp/ep/gp/pp), XP ve eşya gönderir; tüm partiye gönderimde para/XP eşit bölünebilir. Oyuncu kabul etmeden karaktere dokunulmaz; kabul edilen ödül geri alınabilir. SRD eşya adları ve DM kitaplığı eşyaları tam özellikle gider. Eşya sekmesine “Para ve XP” kartı eklendi.
+- “Oyuncu ol” — her DM (kurucu dahil) hem parti sekmesinden hem DM panelinden oyuncuya dönebilir; DM verisi silinir, parti sahipsiz kalırsa “DM ol” yeniden çıkar.
 
 ## 4. Doğrulama
 

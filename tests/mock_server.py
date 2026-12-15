@@ -9,6 +9,15 @@ import copy, random, string, datetime
 TABLES = ['characters', 'party_members', 'party_notes', 'parties', 'party_dms', 'dm_combat', 'combat_public', 'dm_events']
 
 
+def gone_dm(self, r):
+    self.cleanup_dm(r['code'], r['user_id'])
+    for m in self.t['party_members']:
+        if m['code'] == r['code'] and m['user_id'] == r['user_id'] and m.get('role') == 'gm':
+            m['role'] = 'player'
+    if r.get('is_owner'):
+        self.t['parties'] = [p for p in self.t['parties'] if not (p['code'] == r['code'] and p['dm'] == r['user_id'])]
+
+
 class MockSupabase:
     def __init__(self):
         self.users = {}
@@ -31,6 +40,8 @@ class MockSupabase:
             self.t[k] = [r for r in self.t[k] if not (r['code'] == code and r['dm'] == user)]
 
     def member_gone(self, code, user):
+        if any(d['code'] == code and d['user_id'] == user and d.get('is_owner') for d in self.t['party_dms']):
+            self.t['parties'] = [p for p in self.t['parties'] if not (p['code'] == code and p['dm'] == user)]
         self.t['party_dms'] = [d for d in self.t['party_dms'] if not (d['code'] == code and d['user_id'] == user)]
         self.t['dm_events'] = [e for e in self.t['dm_events'] if not (e['code'] == code and (e['to_user'] == user or e['from_dm'] == user))]
         self.cleanup_dm(code, user)
@@ -184,13 +195,14 @@ class MockSupabase:
             gone = [r for r in self.t[table] if self.key(table, r) in keys]
             self.t[table] = [r for r in self.t[table] if self.key(table, r) not in keys]
             for r in gone:
+                if table == 'parties':
+                    for d in [d for d in self.t['party_dms'] if d['code'] == r['code'] and d['user_id'] == r['dm']]:
+                        self.t['party_dms'].remove(d)
+                        gone_dm(self, d)
                 if table == 'party_members':
                     self.member_gone(r['code'], r['user_id'])
                 if table == 'party_dms':
-                    self.cleanup_dm(r['code'], r['user_id'])
-                    for m in self.t['party_members']:
-                        if m['code'] == r['code'] and m['user_id'] == r['user_id'] and m.get('role') == 'gm':
-                            m['role'] = 'player'
+                    gone_dm(self, r)
             self.changed()
             return {'data': None, 'error': None}
 

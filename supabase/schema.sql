@@ -118,3 +118,8 @@ create policy "dms leave or owner removes" on public.party_dms for delete to aut
 -- dm_events: yalnız partinin DM'i kendi partisindeki birine gönderir; gönderen ve alıcı okur;
 -- alıcı yalnız done/result alanlarını değiştirebilir (dm_events_guard); üye ayrılınca olayları silinir.
 -- (Tam SQL: Supabase migration "dm_events".)
+
+-- 11c + DM'likten dönüş (2026-12-15)
+-- dm_events.kind artık 'loot' da alır (oyuncu kabul ederse uygulanır; result {accepted|declined}).
+-- Kurucu DM'in party_dms satırı silinince parties satırı da silinir (on_dm_gone),
+-- parties satırı silinince kurucunun party_dms satırı silinir (party_gone tetikleyicisi).
