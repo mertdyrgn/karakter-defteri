@@ -1,0 +1,189 @@
+"""Karakter Defteri regresyon testleri.
+
+Çalıştırma:  python3 tests/regression.py
+Gerekenler:  playwright (chromium). Ağ gerekmez: Supabase sahte istemciyle (mock_supabase.js) taklit edilir.
+Her modülden sonra çalıştırılır; tümü geçmeden yayın yapılmaz.
+"""
+import json, os, re, sys, tempfile
+from playwright.sync_api import sync_playwright
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SRC = os.path.join(ROOT, 'index.html')
+MOCK = open(os.path.join(ROOT, 'tests', 'mock_supabase.js'), encoding='utf-8').read()
+HOOK = ("window.__t={get cur(){return cur},get chars(){return chars},get party(){return party},score,acCalc,saveVal,"
+        "weaponStats,hpMax,slotTable,pb,mod,MI,initVal,spellAtkBonus};")
+
+def build_test_copy():
+    s = open(SRC, encoding='utf-8').read()
+    assert 'await loadScript(SB_JS);' in s, 'Supabase yükleme satırı bulunamadı'
+    s = s.replace('await loadScript(SB_JS);', '', 1)
+    assert 'renderAll();status();' in s
+    s = s.replace('renderAll();status();', 'renderAll();status();' + HOOK, 1)
+    d = tempfile.mkdtemp()
+    p = os.path.join(d, 'index.html')
+    open(p, 'w', encoding='utf-8').write(s)
+    return 'file://' + p
+
+results = []
+def check(name, cond, detail=''):
+    results.append((name, bool(cond), detail))
+
+def main():
+    url = build_test_copy()
+    with sync_playwright() as pw:
+        br = pw.chromium.launch()
+        ctx = br.new_context(viewport={'width': 390, 'height': 844}, accept_downloads=True)
+        errors = []
+
+        def page(uid, preset=None):
+            pg = ctx.new_page()
+            pg.add_init_script(f"window.__UID='{uid}';" + MOCK)
+            if preset is not None:
+                pg.add_init_script("if(!sessionStorage.getItem('seeded')){sessionStorage.setItem('seeded','1');"
+                                   "localStorage.setItem('artcomp'," + json.dumps(json.dumps(preset)) + ")}")
+            pg.on('pageerror', lambda e: errors.append(f'{uid}: {e}'))
+            pg.on('console', lambda m: errors.append(f'{uid} console: {m.text}') if m.type == 'error' and 'net::' not in m.text and 'Failed to load resource' not in m.text else None)
+            pg.goto(url)
+            pg.wait_for_timeout(500)
+            return pg
+
+        def ev(pg, js):
+            return pg.evaluate(js)
+
+        def no_overflow(pg, label):
+            w = ev(pg, 'document.documentElement.scrollWidth')
+            check(f'mobil taşma yok: {label}', w <= 392, f'scrollWidth={w}')
+
+        # 1. İlk açılış
+        a = page('alice')
+        check('ilk açılış karşılama ekranı', 'Hoş geldin' in a.inner_text('#hName'))
+        check('örnek karakter yok', ev(a, '__t.chars.length') == 0)
+        no_overflow(a, 'karşılama')
+
+        # 2. Karakter oluştur: Human Fighter 5 / Wizard 3
+        a.click('[data-a=newc]')
+        a.fill('#cName', 'Testçi')
+        a.select_option('#cRace', 'human')
+        a.select_option('.crow[data-ci="0"] .cC', 'fighter'); a.select_option('.crow[data-ci="0"] .cL', '5')
+        a.select_option('.crow[data-ci="1"] .cC', 'wizard'); a.select_option('.crow[data-ci="1"] .cL', '3')
+        a.click('[data-m=savechar]'); a.wait_for_timeout(150)
+        check('karakter oluşturuldu', ev(a, '__t.cur && __t.cur.name') == 'Testçi')
+        check('toplam seviye ve PB', ev(a, '__t.pb(__t.cur)') == 3)
+        check('HP (Fighter ilk sv max, sonra ortalama)', ev(a, '__t.hpMax(__t.cur)') == 62, ev(a, '__t.hpMax(__t.cur)'))
+        check('skor: STR 15+1 ırk', ev(a, "__t.score(__t.cur,'str')") == 16)
+        check('slot tablosu (tek caster Wizard 3)', ev(a, '__t.slotTable(__t.cur)') == [4, 2], ev(a, '__t.slotTable(__t.cur)'))
+        check('save: STR yeterli (Fighter)', ev(a, "__t.saveVal(__t.cur,'str')") == 6)
+        check('save: INT yeterli değil (ikinci sınıf)', ev(a, "__t.saveVal(__t.cur,'int')") == -1)
+        no_overflow(a, 'karakter sayfası')
+
+        # 3. Ekipman ve AC / saldırı
+        a.click('nav button[data-v=gear]')
+        a.click('[data-add=armor]'); a.select_option('#mSel', 'Chain Mail'); a.click('[data-m=add]')
+        a.click('[data-add=armor]'); a.select_option('#mSel', 'Shield'); a.click('[data-m=add]')
+        for i in ev(a, "__t.cur.inv.filter(i=>i.kind==='armor'||i.kind==='shield').map(i=>i.id)"):
+            a.click(f'[data-eq="{i}"]')
+        check('AC: Chain Mail + Shield', ev(a, '__t.acCalc(__t.cur)') == 18, ev(a, '__t.acCalc(__t.cur)'))
+        a.click('[data-add=weapon]'); a.select_option('#mSel', 'Longsword'); a.click('[data-m=add]')
+        ws = ev(a, "(()=>{const c=__t.cur,s=__t.weaponStats(c,c.inv.find(i=>i.name==='Longsword'));return [s.atk,s.dmg,s.dmb]})()")
+        check('Longsword saldırı/hasar', ws == [6, '1d8', 3], ws)
+        no_overflow(a, 'eşya')
+
+        # 4. Büyülü eşya + attunement
+        a.click('[data-a=mimodal]'); a.fill('#miQ', 'Ring of Protection')
+        idx = ev(a, "__t.MI.findIndex(m=>m[0]==='Ring of Protection')")
+        a.click(f'[data-mi="{idx}"]'); a.click('[data-m=close]')
+        check('attune olmadan bonus yok', ev(a, '__t.acCalc(__t.cur)') == 18)
+        rid = ev(a, "__t.cur.inv.find(i=>i.name==='Ring of Protection').id")
+        a.click(f'#v-gear [data-att="{rid}"]')
+        check('attune olunca AC +1', ev(a, '__t.acCalc(__t.cur)') == 19)
+        check('attune olunca save +1', ev(a, "__t.saveVal(__t.cur,'str')") == 7)
+
+        # 5. Büyü slotu ve uzun dinlenme
+        a.click('nav button[data-v=spells]')
+        a.click('#v-spells .pip')
+        check('slot harcandı', ev(a, '__t.cur.slots[0]') == 1)
+        a.click('nav button[data-v=sheet]'); a.click('[data-a=long]')
+        check('uzun dinlenme slotları yeniler', ev(a, '__t.cur.slots[0]') == 0)
+
+        # 6. Hasar / iyileşme
+        a.fill('#hpAmt', '10'); a.click('[data-a=dmg]')
+        check('hasar HP düşürür', ev(a, '__t.cur.hp') == 52)
+        a.fill('#hpAmt', '5'); a.click('[data-a=heal]')
+        check('iyileşme', ev(a, '__t.cur.hp') == 57)
+
+        # 7. Kitaplık JSON içe aktarma ve karaktere ekleme
+        a.click('nav button[data-v=lib]')
+        a.fill('#libJson', '[{"kind":"item","name":"Test Muskası","att":true,"acB":1,"svB":1,"ch":3}]')
+        a.click('[data-a=libimp]')
+        check('kitaplığa eklendi', 'Test Muskası' in a.inner_text('#v-lib'))
+        a.click('#v-lib details summary'); a.click('[data-lib2inv]')
+        check('kitaplıktan envantere', ev(a, "!!__t.cur.inv.find(i=>i.name==='Test Muskası'&&i.reqAtt&&i.chMax===3)"))
+
+        # 8. Yedek indir + başka kullanıcıda geri yükle
+        a.click('#saveSt')
+        with a.expect_download() as dl:
+            a.click('[data-m=dl]')
+        path = dl.value.path()
+        data = json.load(open(path, encoding='utf-8'))
+        check('yedek dosyası karakteri içeriyor', any(c.get('name') == 'Testçi' for c in data.get('chars', [])))
+        a.click('[data-m=close]')
+        b = page('bob')
+        b.click('[data-a=savem]'); b.set_input_files('#upFile', path); b.wait_for_timeout(400)
+        check('yedek geri yüklendi', ev(b, "__t.chars.some(c=>c.name==='Testçi')"))
+        check('geri yüklenen hesaplar aynı', ev(b, "(()=>{const c=__t.chars.find(c=>c.name==='Testçi');return __t.acCalc(c)})()") == 19)
+
+        # 9. Eski (v1) kayıt göçü
+        v1 = {"chars": [{"id": "old1", "name": "Eski Artificer", "race": "shadar-kai", "level": 5, "sub": "artillerist",
+                         "base": {"str": 8, "dex": 14, "con": 14, "int": 15, "wis": 12, "cha": 10},
+                         "asi": {"str": 0, "dex": 0, "con": 0, "int": 0, "wis": 0, "cha": 0}, "skills": {"arcana": 1},
+                         "hpOv": "", "hp": 30, "temp": 0, "hdUsed": 1, "slots": [1, 0, 0, 0, 0], "prep": ["Cure Wounds"],
+                         "cants": ["Mending"], "infKnown": [], "infused": [], "inv": [], "conds": [], "ds": 0, "df": 0,
+                         "misc": {"ac": 0, "init": 0, "speed": 0}, "firearms": True, "notes": "", "tools": "", "lang": "",
+                         "elixirs": []}], "lib": [], "cur": "old1"}
+        c = page('carol', v1)
+        check('v1 kayıt yüklendi', ev(c, '__t.cur && __t.cur.name') == 'Eski Artificer')
+        check('v1 → sınıf listesi', ev(c, '__t.cur.classes[0].c+__t.cur.classes[0].l+__t.cur.classes[0].s') == 'artificer5artillerist')
+        check('v1 hazırlanan büyü korundu', ev(c, "(__t.cur.prep.artificer||[]).includes('Cure Wounds')"))
+
+        # 10. Hesap + parti
+        g = page('gm')
+        g.click('nav button[data-v=party]'); g.click('#v-party [data-a=fbin]')
+        g.fill('#auU', 'dm'); g.fill('#auP', 'sifre123'); g.click('[data-m=auup]'); g.wait_for_timeout(300)
+        g.select_option('#pRole', 'gm'); g.click('[data-a=pcreate]'); g.wait_for_timeout(1200)
+        code = g.inner_text('.code').strip()
+        check('parti kuruldu', re.fullmatch(r'[A-Z0-9]{6}', code) is not None, code)
+        a.click('#saveSt'); a.click('#modalIn [data-a=fbin]')
+        a.fill('#auU', 'alice'); a.fill('#auP', 'sifre123'); a.click('[data-m=auup]'); a.wait_for_timeout(500)
+        check('hesaba kayıt', 'hesabın' in a.inner_text('#saveSt'))
+        a.click('nav button[data-v=party]'); a.fill('#pCode', code); a.click('[data-a=pjoin]'); a.wait_for_timeout(1800)
+        a.click('nav button[data-v=sheet]'); a.fill('#hpAmt', '7'); a.click('[data-a=dmg]'); a.wait_for_timeout(1800)
+        g.click('nav button[data-v=sheet]'); g.click('nav button[data-v=party]'); g.wait_for_timeout(600)
+        pt = g.inner_text('#v-party')
+        check('GM oyuncuyu görüyor', 'Testçi' in pt)
+        check('GM canlı HP görüyor', '50/62' in pt, re.findall(r'HP \d+/\d+', pt))
+        g.fill('#nBody', 'Test notu'); g.click('[data-a=nadd]'); g.wait_for_timeout(800)
+        a.click('nav button[data-v=party]'); a.wait_for_timeout(800)
+        check('oyuncu notu görüyor', 'Test notu' in a.inner_text('#v-party'))
+        g.click('#pMembers [data-kick]'); g.click('[data-m=kickdo]'); g.wait_for_timeout(1500)
+        check('üye çıkarıldı (GM)', 'Testçi' not in g.inner_text('#pMembers'))
+        a.wait_for_timeout(800)
+        check('çıkarılan oyuncunun partisi kapandı', ev(a, '__t.party') is None)
+        no_overflow(g, 'parti')
+
+        # 11. Yeniden açılışta veri korunuyor
+        a.reload(); a.wait_for_timeout(800)
+        check('yeniden açılışta karakter yerinde', ev(a, "__t.chars.some(c=>c.name==='Testçi')"))
+        check('yeniden açılışta HP korundu', ev(a, "__t.chars.find(c=>c.name==='Testçi').hp") == 50)
+
+        check('konsol/sayfa hatası yok', not errors, '; '.join(errors[:5]))
+        br.close()
+
+    width = max(len(n) for n, _, _ in results)
+    fails = [r for r in results if not r[1]]
+    for n, ok, d in results:
+        print(('GEÇTİ ' if ok else 'KALDI ') + n.ljust(width) + (('  → ' + str(d)) if (not ok and d != '') else ''))
+    print(f'\n{len(results) - len(fails)}/{len(results)} test geçti')
+    sys.exit(1 if fails else 0)
+
+if __name__ == '__main__':
+    main()

@@ -1,0 +1,58 @@
+# Karakter Defteri — Geliştirme Planı
+
+Bu belge, kapsamlı geliştirme isteğinin (D&D Character Sheet – Kapsamlı Geliştirme) mevcut sisteme nasıl ve hangi sırayla ekleneceğini tanımlar. Kural: **her modül küçük, bağımsız ve test edilebilir; bir sonraki modüle ancak regresyon testleri geçince geçilir.**
+
+## 1. Mevcut sistemin analizi (2026-12-15)
+
+**Yapı.** Tek dosya `index.html` (~225 KB, ~1.200 satır; ~106 fonksiyon). Dış kütüphane yalnızca Supabase JS (CDN) ve Google Fonts. Tüm kod tek bir `<script>` bloğunda, global kapsamı kirletmeden.
+
+**Veri modeli (karakter nesnesi, `v:2`).** `id, name, race, bg, classes[{c,l,s,sn}], base{6}, asi{6}, skills{k:0|1|2}, hpOv, hp, temp, hd{class:kullanılan}, slots[9], pact, arc[], res{}, prep{class:[]}, cants{class:[]}, infKnown[], infused[], inv[], conds[], ds, df, misc{ac,init,speed}, firearms, mageArmor, notes, tools, lang, elixirs[], choices{}, spellCfg{}, img, upd, sample`.
+Eşya: `id, kind(weapon|armor|shield|magic|gear|custom), name, ref, qty, eq, att, reqAtt, acB, svB, spB, atkB, dmgB, setAb, addAb, chMax, chUsed, abil, profOv, mi, src, desc`.
+Eski (v1, tek sınıf Artificer) kayıtlar `migrate()` ile v2'ye çevriliyor.
+
+**Kayıt.** localStorage + IndexedDB (cihaz), Supabase `characters` tablosu (hesap), `.json` yedek dosyası. Birleştirme karakter başına `upd` zaman damgasıyla (yeni olan kazanır), silinenler `dels` listesiyle.
+
+**Supabase.** `characters` (sahip okur/yazar), `party_members` (aynı partidekiler okur; herkes kendi satırını yazar; aynı partideki herkes silebilir), `party_notes` (aynı parti okur/yazar). Yardımcı: `private.my_party_code()`. Realtime: `party_members`, `party_notes`. Giriş: kullanıcı adı + şifre.
+
+**Mevcut özellikler.** 13 sınıf (12 SRD + Artificer) ve alt sınıflar (SRD + Valor, Grave, Shepherd, 4 Artificer), multiclass ve 2014 multiclass slot tablosu, Pact Magic, sınıf kaynakları, sınıf seçimleri (Fighting Style, Invocations, Metamagic…), infusion'lar, büyü listeleri (yalnızca isim), envanter + SRD büyülü eşya kataloğu (267), attunement bölümü, kitaplık (özel içerik + JSON içe aktarma), ateşli silahlar, zar atıcı, kısa/uzun dinlenme, ölüm save'leri, durumlar (yalnızca etiket), karakter resmi, parti modu (canlı kart, özet, toplu inisiyatif, notlar, üye çıkarma).
+
+**Belgede var sayılıp aslında olmayanlar.** Feat sistemi (yalnızca not alanı), exhaustion seviyeleri, concentration takibi, büyü ayrıntıları (süre, menzil vb.), ekipman slotları, para birimi. Bunlar plana *yeni* olarak alındı.
+
+**Bilinen kısıtlar.** Parti rolü (GM/oyuncu) şu an kişinin kendi beyanı; gerçek DM yetkisi için parti sahibi kaydı gerekir (Modül 11). Telifli içerik (ör. Griffon's Saddlebag metinleri, SRD dışı büyü açıklamaları) veritabanına doldurulmaz; kaynak etiketi ve kullanıcının kendi girdiği içerik desteklenir.
+
+## 2. Tasarım ilkeleri
+
+- Ana ekran sade kalır; ileri özellikler açılır panellerde ya da ayrı görünümlerde.
+- Alt menü en fazla 6 sekme. Yeni bölümler mevcut sekmelerin içine ya da "Daha fazla" altına girer.
+- Mevcut renkler, yazı tipleri ve kart düzeni korunur; yalnızca iyileştirilir.
+- Her otomatik hesap, hangi kurala/kaynağa dayandığını küçük bir notla belirtir.
+- Bozuk ya da eksik veri için güvenli varsayılanlar; eski kayıtlar hep yüklenir.
+
+## 3. Modüller (uygulama sırası)
+
+Her modülde: veri modeli değişikliği (varsa geriye uyumlu), arayüz, test, yayın.
+
+| # | Modül | İçerik | Veri modeli | Risk |
+|---|---|---|---|---|
+| 0 | Güvenlik ağı | Depoya otomatik regresyon testi (Playwright + sahte Supabase); her modülden sonra çalıştırılır | yok | düşük |
+| 1 | Karakter paneli | Üst özet: HP/temp, AC, inisiyatif, hız, PB, pasif algı, büyü DC/saldırı; yetenek skorları kompakt; aktif durum ikonları | yok | düşük |
+| 2 | Durum ve etki yöneticisi | 15 resmi durum + exhaustion seviyesi; özel buff/debuff (isim, açıklama, kaynak, tur sayacı, concentration, bitir) | `conds` → `effects[]` (göç) | orta |
+| 3 | Combat Mode | Ayrı sade savaş görünümü: HP/temp, AC, inisiyatif, hareket, action/bonus/reaction işaretleri, ölüm save'leri, concentration, slotlar, kaynaklar, durumlar; saldırı seç → bonus dökümü → zar → hasar | `combat{}` (tur, eylemler) | orta |
+| 4 | Ekipman yönetimi | Slotlar (Main/Off hand, Armor, Shield, Head, Neck, Cloak, Ring×2, Gloves, Boots, Belt, Other), takılı/taşınan ayrımı, çakışma uyarıları; kompakt görünüm + detay paneli | eşyaya `slot` (otomatik atanır) | orta |
+| 5 | Büyü yönetimi | SRD büyü meta verisi (süre, menzil, bileşen, süre, concentration, ritual); kategoriler; cantrip slot harcamaz; detayda kullanıcı notu + SRD bağlantısı | büyü notları `spellNotes{}` | orta |
+| 6 | Level-up yöneticisi + Feat sistemi | Rehberli seviye atlama: HP (zar/ortalama), yeni özellikler, ASI veya feat, yeni büyü/cantrip sayıları, eksik seçim uyarısı; feat'ler (SRD + kullanıcı tanımlı, isteğe bağlı skor artışı) | `feats[]`, `history[]` | yüksek |
+| 7 | Yoldaşlar | Steel Defender, Homunculus, Eldritch Cannon, Familiar (SRD formlar), Find Steed, özel yaratık; kurala göre hesaplanan HP/AC/saldırı; kullanım ve notlar | `companions[]` | orta |
+| 8 | Araçlar | Gelişmiş zar (formül, avantaj), taşıma kapasitesi, para + çevirici, görev günlüğü, oturum geçmişi, yazdırılabilir karakter (PDF) | `coins{}`, `quests[]`, `log[]` | düşük |
+| 9 | Büyülü eşya veritabanı | Kaynak kategorisi (Official / Partnered / Homebrew), attunement ve kaynak filtresi, detay paneli, crafting bilgisi | kitaplık öğesine `cat` | düşük |
+| 10 | Crafting atölyesi | Projeler: eşya, yöntem (DMG 2014 / Xanathar's / DM özel kuralı), süre, maliyet, malzeme, alet, ilerleme, tamamlayınca envantere aktarma | `crafting[]` | orta |
+| 11 | DM paneli | Parti sahibi = gerçek GM (sunucu tarafında); inisiyatif takibi, karşılaşmalar, canavar/NPC kayıtları, ganimet, oturum notları; GM oyuncu verisini değiştiremez | yeni tablolar: `parties`, `dm_encounters`, `dm_records` (RLS) | yüksek |
+
+**Gezinme (Modül 3 ve 8 ile birlikte).** Alt menü: *Karakter* (sayfa + Combat Mode düğmesi), *Büyü*, *Eşya* (ekipman, envanter, attunement, infusion, crafting, eşya veritabanı), *Parti* (parti, notlar, GM için DM paneli), *Daha fazla* (yoldaşlar, araçlar, kitaplık, sınıf rehberi). Bu geçiş ayrı ve geri alınabilir bir adım olarak yapılır.
+
+## 4. Doğrulama
+
+Her modülden sonra `tests/regression.py` çalıştırılır. Kapsam: ilk açılış, karakter oluşturma/düzenleme, multiclass hesapları (HP, AC, saldırı, save DC), büyü slotları, attunement, eşya kataloğu, kitaplık, JSON yedek/geri yükleme, eski (v1) kayıt göçü, hesap girişi, parti (kurma, katılma, canlı güncelleme, not, çıkarma), konsol hataları, 390 px mobil görünüm. Supabase kuralları gerçek veritabanında, geri alınan işlemlerle test edilir.
+
+## 5. Kaynak politikası
+
+Varsayılan D&D 5e 2014; 2024 kuralları karıştırılmaz. Resmi açık içerik SRD 5.1'den gelir; SRD dışı resmi içerik (Artificer, bazı alt sınıflar) kısa, kendi sözlerimizle özetlenir. Partnered (ör. Griffon's Saddlebag) ve homebrew içerik kullanıcı tarafından girilir ve kaynak etiketi taşır. DM'in özel kuralları resmi kurallardan ayrı alanlarda tutulur.
