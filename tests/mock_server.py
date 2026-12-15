@@ -6,7 +6,7 @@ kuralları supabase/schema.sql ile aynı mantıkla burada uygulanır.
 """
 import copy, random, string, datetime
 
-TABLES = ['characters', 'party_members', 'party_notes', 'parties', 'party_dms', 'dm_combat', 'combat_public', 'dm_events']
+TABLES = ['characters', 'party_members', 'party_notes', 'parties', 'party_dms', 'dm_combat', 'combat_public', 'dm_events', 'party_meta']
 
 
 def gone_dm(self, r):
@@ -45,6 +45,8 @@ class MockSupabase:
         self.t['party_dms'] = [d for d in self.t['party_dms'] if not (d['code'] == code and d['user_id'] == user)]
         self.t['dm_events'] = [e for e in self.t['dm_events'] if not (e['code'] == code and (e['to_user'] == user or e['from_dm'] == user))]
         self.cleanup_dm(code, user)
+        if not any(m['code'] == code and m['user_id'] != user for m in self.t['party_members']):
+            self.t['party_meta'] = [r for r in self.t['party_meta'] if r['code'] != code]
 
     def in_use(self, code):
         return any(r['code'] == code for r in self.t['party_members']) or any(p['code'] == code for p in self.t['parties'])
@@ -62,6 +64,8 @@ class MockSupabase:
             return [r for r in rows if r['dm'] == me or (c and r['code'] == c)]
         if table == 'party_dms':
             return [r for r in rows if r['user_id'] == me or (c and r['code'] == c)]
+        if table == 'party_meta':
+            return [r for r in rows if c and r['code'] == c]
         if table == 'dm_events':
             return [r for r in rows if r['to_user'] == me or r['from_dm'] == me]
         if table == 'dm_combat':
@@ -76,7 +80,7 @@ class MockSupabase:
             return (r['user_id'], r['id'])
         if table == 'party_members':
             return r['user_id']
-        if table == 'parties':
+        if table in ('parties', 'party_meta'):
             return r['code']
         if table == 'party_dms':
             return (r['code'], r['user_id'])
@@ -118,7 +122,10 @@ class MockSupabase:
             return {'data': (data[0] if data else None) if p.get('single') else data, 'error': None}
 
         if op == 'upsert':
-            if table in ('dm_combat', 'combat_public'):
+            if table == 'party_meta':
+                if row.get('code') != self.my_code(me) or not 1 <= len(str(row.get('name', '')).strip()) <= 40:
+                    return denied
+            elif table in ('dm_combat', 'combat_public'):
                 if row.get('dm') != me or not self.is_dm(me, row['code']):
                     return denied
             elif row.get('user_id') != me:
