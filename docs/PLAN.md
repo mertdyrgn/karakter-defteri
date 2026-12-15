@@ -80,6 +80,9 @@ DM paneli dört alt modüle bölündü; her biri ayrı yayınlanır ve test edil
 - Oturum günlüğü — DM'den gelen hasar/iyileştirme/durum, ödüller, savaş başlangıç/bitiş, 0 HP, ölüm, concentration, seviye atlama; güne göre gruplu.
 - Telefon uygulaması — manifest + service worker + ikonlar; iPhone (Safari → Ana Ekrana Ekle) ve Android (Chrome → Uygulamayı yükle); internetsiz açılış.
 - Modül 6 (kısmi) — rehberli seviye atlama: sınıf / multiclass (şart kontrolü), HP ortalama/zar/elle (zarlar kaydedilir), yeni özellikler, alt sınıf, ASI ya da feat, büyü yuvası farkı, geri alma.
+- Savaş paketi (Modül 2–3) — süreli etkiler (Bless, Shield of Faith… zar/AC bonusları otomatik, savaş turunda süre azalır), büyü yapma penceresi (slot/pact seçimi, upcast, ritual, concentration, DC ve saldırı), kısa dinlenme sihirbazı (hit die tek tek), savaş modu ekranı (HP, AC, aksiyon takibi, saldırılar, hazır büyüler, kaynaklar).
+- Parti paketi — ortak çanta (eşya ve para; alma işlemi atomik, “payımı al”), DM’in görsel/mektup paylaşımı, sonraki oturum + katılım + .ics takvim, ortak zar geçmişi (kapatılabilir).
+- Karakter paketi (Modül 4, 7, 8, 10) — kuşanılanlar kartı (el/yüzük uyarıları, tek zırh/kalkan), yardımcılar (Steel Defender, familiar, binek hazırları), yazdırılabilir karakter kâğıdı (PDF), alet yeterlilikleri + expertise, üretim projeleri (PHB: günde 5 gp).
 
 ## 4. Doğrulama
 

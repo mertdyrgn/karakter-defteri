@@ -596,6 +596,37 @@ def main():
         check('savaş modu kapandı', a.locator('#cmode').count() == 0)
         a.fill('#hpAmt', '200'); a.click('[data-a=heal]')
 
+        # 18. Karakter paketi
+        a.click('nav button[data-v=gear]'); a.wait_for_timeout(150)
+        gtxt = a.inner_text('#v-gear')
+        check('kuşanılanlar kartı', 'Kuşanılanlar' in gtxt and 'Zırh' in gtxt and 'Yüzük 1' in gtxt)
+        tap(a, '[data-a=toolnew]'); a.fill('#tlN', 'Smith’s Tools'); a.dispatch_event('#tlN', 'input'); a.check('#tlE'); a.click('[data-m=tladd]'); a.wait_for_timeout(100)
+        t0 = ev(a, '__t.cur.toolP')[0]
+        check('alet eklendi (STR, expertise)', t0['ab'] == 'str' and t0['exp'] == 1 and 'Smith’s Tools' in a.inner_text('#v-gear'))
+        gp0 = ev(a, '__t.cur.coins.gp') or 0; ev(a, '__t.cur.coins.gp=100')
+        tap(a, '[data-a=craftnew]'); a.fill('#crN', 'Zincir zırh'); a.fill('#crC', '20'); a.check('#crP'); a.click('[data-m=cradd]'); a.wait_for_timeout(100)
+        cr = ev(a, '__t.cur.crafts')[0]
+        check('üretim projesi (20 gp → 4 gün, 10 gp düştü)', cr['days'] == 4 and ev(a, '__t.cur.coins.gp') == 90)
+        for _ in range(4): tap(a, '[data-craft^="day|"]'); a.wait_for_timeout(50)
+        inv0 = len(ev(a, '__t.cur.inv')); tap(a, '[data-craft^="fin|"]'); a.wait_for_timeout(100)
+        check('proje bitti, envantere eklendi', len(ev(a, '__t.cur.inv')) == inv0 + 1 and not ev(a, '__t.cur.crafts'))
+        a.click('nav button[data-v=sheet]'); a.wait_for_timeout(100)
+        tap(a, '[data-a=cpnew]'); a.select_option('#cpP', 'Riding Horse'); a.click('[data-m=cpsave]'); a.wait_for_timeout(100)
+        cp = ev(a, '__t.cur.comps')[0]
+        check('yardımcı eklendi (Riding Horse 13 HP)', cp['max'] == 13 and cp['hp'] == 13 and 'Yardımcılar' in a.inner_text('#v-sheet'))
+        a.fill(f"#cpA_{cp['id']}", '5'); a.click(f'[data-cp="dmg|{cp["id"]}"]'); a.wait_for_timeout(100)
+        check('yardımcıya hasar', ev(a, '__t.cur.comps')[0]['hp'] == 8)
+        a.locator('[data-r20^="Riding Horse: Hooves"]').first.click(); a.wait_for_timeout(100)
+        check('yardımcı saldırısı atıldı', 'Hooves' in a.inner_text('#toast'))
+        ev(a, 'window.print=()=>{window.__printed=1}')
+        tap(a, '[data-a=print]'); a.wait_for_timeout(200)
+        pa = a.inner_text('#printArea') if a.locator('#printArea').count() else ''
+        check('yazdırma sayfası hazırlandı', ev(a, '!!window.__printed') and 'Skill’ler' in pa and 'Riding Horse' in pa)
+        a.emulate_media(media='print'); a.wait_for_timeout(100)
+        check('yazdırmada sadece karakter kâğıdı', ev(a, "getComputedStyle(document.querySelector('nav')).display") == 'none' and ev(a, "getComputedStyle(document.getElementById('printArea')).display") == 'block')
+        a.emulate_media(media='screen')
+        no_overflow(a, 'karakter paketi')
+
         check('konsol/sayfa hatası yok', not errors, '; '.join(errors[:5]))
         br.close()
 
