@@ -20,6 +20,7 @@ def gone_dm(self, r):
 
 class MockSupabase:
     def __init__(self):
+        self.recovery = {}
         self.users = {}
         self.t = {k: [] for k in TABLES}
         self.version = 0
@@ -107,7 +108,32 @@ class MockSupabase:
             if not u or u['pw'] != p['password']:
                 return {'error': {'message': 'Invalid login credentials'}}
             return {'user': {'id': u['id'], 'email': p['email']}}
+        if op == 'rpc' and p['fn'] == 'reset_password_with_code':
+            a = p['args']; e = a['p_email'].lower()
+            if len(a.get('p_new') or '') < 6:
+                return {'data': 'short'}
+            u = self.users.get(e)
+            if not u or e not in self.recovery:
+                return {'data': 'bad'}
+            if self.recovery[e] != a['p_code'].upper():
+                return {'data': 'bad'}
+            u['pw'] = a['p_new']; del self.recovery[e]
+            return {'data': 'ok'}
         me = p.get('me')
+        if op == 'rpc' and me:
+            em = next(k for k, v in self.users.items() if v['id'] == me)
+            if p['fn'] == 'set_recovery_code':
+                c = p['args']['p_code']
+                if len(c) < 12:
+                    return {'data': False}
+                self.recovery[em] = c.upper(); return {'data': True}
+            if p['fn'] == 'has_recovery_code':
+                return {'data': em in self.recovery}
+        if op == 'setpw' and me:
+            em = next(k for k, v in self.users.items() if v['id'] == me)
+            if len(p.get('password') or '') < 6:
+                return {'error': {'message': 'Password should be at least 6 characters'}}
+            self.users[em]['pw'] = p['password']; return {'data': None}
         if not me:
             return {'data': None, 'error': {'message': 'JWT missing'}}
         table, filt = p['table'], p.get('f') or []

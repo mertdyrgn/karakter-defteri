@@ -34,6 +34,7 @@
   window.supabase = {
     createClient: () => ({
       from: q,
+      rpc: (fn, args) => call({ op: 'rpc', fn, args, table: '_' }).then(r => ({ data: r.data === undefined ? null : r.data, error: r.error || null })),
       channel() { const c = { on(a, b, fn) { c.fn = fn; return c; }, subscribe() { chans.push(() => c.fn && c.fn()); return c; } }; return c; },
       removeChannel() {},
       auth: {
@@ -47,6 +48,7 @@
           const r = await window.__sbq({ op: 'signin', email, password }); if (r.error) return { error: r.error };
           setMe(r.user); cbs.forEach(c => c('SIGNED_IN', { user: me })); return { error: null };
         },
+        updateUser: async ({ password }) => { const r = await call({ op: 'setpw', password, table: '_' }); return { data: {}, error: r.error || null }; },
         signOut: async () => { setMe(null); cbs.forEach(c => c('SIGNED_OUT', null)); return { error: null }; }
       }
     })
