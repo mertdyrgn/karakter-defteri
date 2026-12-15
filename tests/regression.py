@@ -47,6 +47,11 @@ def main():
             pg.wait_for_timeout(500)
             return pg
 
+        def tap(pg, sel):
+            # Sabit zar/menü butonlarının altında kalmasın diye önce ortaya kaydır
+            pg.eval_on_selector(sel, "e=>e.scrollIntoView({block:'center'})")
+            pg.click(sel)
+
         def ev(pg, js):
             return pg.evaluate(js)
 
@@ -164,7 +169,7 @@ def main():
         g.fill('#nBody', 'Test notu'); g.click('[data-a=nadd]'); g.wait_for_timeout(800)
         a.click('nav button[data-v=party]'); a.wait_for_timeout(800)
         check('oyuncu notu görüyor', 'Test notu' in a.inner_text('#v-party'))
-        g.click('#pMembers [data-kick]'); g.click('[data-m=kickdo]'); g.wait_for_timeout(1500)
+        tap(g, '#pMembers [data-kick]'); g.click('[data-m=kickdo]'); g.wait_for_timeout(1500)
         check('üye çıkarıldı (GM)', 'Testçi' not in g.inner_text('#pMembers'))
         a.wait_for_timeout(800)
         check('çıkarılan oyuncunun partisi kapandı', ev(a, '__t.party') is None)
@@ -174,6 +179,25 @@ def main():
         a.reload(); a.wait_for_timeout(800)
         check('yeniden açılışta karakter yerinde', ev(a, "__t.chars.some(c=>c.name==='Testçi')"))
         check('yeniden açılışta HP korundu', ev(a, "__t.chars.find(c=>c.name==='Testçi').hp") == 50)
+
+        # 12. Karakter paneli (Modül 1)
+        a.click('nav button[data-v=sheet]')
+        hs = a.inner_text('#hstats')
+        check('panel: PB görünüyor', 'PB +3' in hs.replace('\n', ' '), hs)
+        check('panel: pasif algı', 'Pasif Algı' in hs)
+        check('panel: büyü DC ve saldırı (Wizard INT 9: DC 10, +2)', 'Büyü DC 10' in hs.replace('\n', ' ') and '+2' in hs, hs)
+        check('panel: 6 yetenek skoru', a.locator('#habs button').count() == 6)
+        a.click('#habs [data-roll-ab=str]'); a.wait_for_timeout(100)
+        check('panel: skora dokununca zar atılır', 'Güç kontrolü' in a.inner_text('#toast'))
+        a.click('[data-cond=Poisoned]'); a.wait_for_timeout(100)
+        check('panel: aktif durum üstte', 'Poisoned' in a.inner_text('#hstats'))
+        a.click('#hstats .hcond'); a.wait_for_timeout(100)
+        a.click('[data-cond=Poisoned]')
+        check('panel: durum kaldırılınca üstten gider', 'Poisoned' not in a.inner_text('#hstats'))
+        a.fill('#hpAmt', '5'); a.click('[data-a=tmp]')
+        check('panel: geçici HP gösterilir', '+5 geçici' in a.inner_text('#vitals'))
+        check('sayfada eski Yetenekler kartı yok (tekrar yok)', 'Yetenekler' not in a.inner_text('#v-sheet'))
+        no_overflow(a, 'karakter paneli')
 
         check('konsol/sayfa hatası yok', not errors, '; '.join(errors[:5]))
         br.close()

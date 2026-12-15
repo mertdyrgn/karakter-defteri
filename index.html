@@ -44,6 +44,15 @@ header::after{content:"";position:absolute;right:-60px;top:-40px;width:240px;hei
 .vit{background:#1f232d;border:1px solid #353b4b;border-radius:12px;padding:8px 6px;text-align:center}
 .vit b{display:block;font-size:22px;color:#fff;font-family:Cinzel,serif}
 .vit span{font-size:13px;color:#b9b4a8}
+.hstats{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.hst{background:#1f232d;border:1px solid #353b4b;border-radius:20px;padding:3px 10px;font-size:13px;color:#c9c4b8}
+.hst b{color:#fff;font-weight:700}
+.hcond{background:#4a2420;border-color:#7a3a33;color:#ffd2cb}
+.habs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:8px}
+.habs button{background:#1f232d;border:1px solid #353b4b;border-radius:10px;padding:4px 0 5px;color:#ece8df;text-align:center;min-height:44px;line-height:1.15}
+.habs small{display:block;font-size:11px;color:#b9b4a8;font-weight:700}
+.habs b{font-family:Cinzel,serif;font-size:17px}
+.habs i{display:block;font-style:normal;font-size:11px;color:#8f8a80}
 .hpbar{height:8px;border-radius:5px;background:#353b4b;margin-top:12px;overflow:hidden}
 .hpbar i{display:block;height:100%;background:linear-gradient(90deg,#4cc2b9,#d8a24a);width:100%}
 </style>
@@ -57,6 +66,8 @@ header::after{content:"";position:absolute;right:-60px;top:-40px;width:240px;hei
   <div id="hSub">Karakter sayfası</div></div></div>
   <button id="saveSt" style="color:#8fd3c9;font-size:13px;padding:6px 0;min-height:32px;text-align:start">Yükleniyor…</button>
   <div class="vitals" id="vitals"></div>
+  <div class="hstats" id="hstats"></div>
+  <div class="habs" id="habs"></div>
   <div class="hpbar"><i id="hpFill"></i></div>
 </div></header>
 
@@ -752,10 +763,16 @@ function avatar(c,size){size=size||40;if(c&&imgOk(c.img))return'<img class="av" 
  return'<span class="av" style="width:'+size+'px;height:'+size+'px;font-size:'+Math.round(size*.45)+'px;background:'+AVC[h%AVC.length]+'">'+esc(ch)+'</span>'}
 function readAvatar(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file);const im=new Image();im.onload=()=>{try{const S=192,cv=document.createElement('canvas');cv.width=S;cv.height=S;const g=cv.getContext('2d');const m=Math.min(im.naturalWidth,im.naturalHeight);
  g.drawImage(im,(im.naturalWidth-m)/2,(im.naturalHeight-m)/2,m,m,0,0,S,S);URL.revokeObjectURL(u);let d=cv.toDataURL('image/jpeg',.82);if(d.length>150000)d=cv.toDataURL('image/jpeg',.6);res(d)}catch(e){rej(e)}};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('img'))};im.src=u})}
-function renderHead(){const c=cur;if(!c){$('#hAv').innerHTML='';$('#charSel').innerHTML=chars.length?'':'<option value="">Karakter yok</option>';$('#hName').textContent='Hoş geldin';$('#hSub').textContent='İlk karakterini oluşturarak başla';$('#vitals').innerHTML='';$('#hpFill').style.width='0%';$('#navInf').style.display='none';$('#navSpells').style.display='none';return}$('#charSel').innerHTML=chars.map(x=>'<option value="'+esc(x.id)+'"'+(x.id===c.id?' selected':'')+'>'+esc(x.name)+' · Sv '+tl(x)+'</option>').join('');
+function spellSummary(c){return casters(c).map(x=>{const ab=castAb(c,x),cf=scfg(c,x);return{n:CL[x.c].n,dc:8+pb(c)+mod(c,ab)+(+cf.dc||0),atk:pb(c)+mod(c,ab)+spellAtkBonus(c)+(+cf.atk||0)}})}
+function renderHead(){const c=cur;if(!c){$('#hAv').innerHTML='';$('#charSel').innerHTML=chars.length?'':'<option value="">Karakter yok</option>';$('#hName').textContent='Hoş geldin';$('#hSub').textContent='İlk karakterini oluşturarak başla';$('#vitals').innerHTML='';$('#hstats').innerHTML='';$('#habs').innerHTML='';$('#hpFill').style.width='0%';$('#navInf').style.display='none';$('#navSpells').style.display='none';return}$('#charSel').innerHTML=chars.map(x=>'<option value="'+esc(x.id)+'"'+(x.id===c.id?' selected':'')+'>'+esc(x.name)+' · Sv '+tl(x)+'</option>').join('');
  $('#hAv').innerHTML=avatar(c,56);$('#hName').textContent=c.name;$('#hSub').textContent=(RACES[c.race]||RACES.custom).n+' · '+className(c)+' · PB '+sgn(pb(c));
  const mx=hpMax(c);if(c.hp==null)c.hp=mx;
- $('#vitals').innerHTML=[['HP',c.hp+'/'+mx+(c.temp?' +'+c.temp:'')],['AC',acCalc(c)],['İnisiyatif',sgn(initVal(c))],['Hız',((RACES[c.race]||RACES.custom).sp+speedBonus(c))+' ft']].map(v=>'<div class="vit"><b>'+esc(v[1])+'</b><span>'+v[0]+'</span></div>').join('');
+ $('#vitals').innerHTML=[['HP',c.hp+'/'+mx,c.temp?'+'+c.temp+' geçici':''],['AC',acCalc(c),''],['İnisiyatif',sgn(initVal(c)),''],['Hız',((RACES[c.race]||RACES.custom).sp+speedBonus(c))+' ft','']].map(v=>'<div class="vit"><b>'+esc(v[1])+'</b><span>'+v[0]+(v[2]?' · <em style="font-style:normal;color:#8fd3c9">'+esc(v[2])+'</em>':'')+'</span></div>').join('');
+ const ss=spellSummary(c),uniq=[...new Set(ss.map(x=>x.dc+'/'+x.atk))];
+ $('#hstats').innerHTML='<span class="hst">PB <b>'+sgn(pb(c))+'</b></span><span class="hst">Pasif Algı <b>'+(10+skillVal(c,'perception','wis'))+'</b></span>'+
+  (ss.length?(uniq.length===1?'<span class="hst">Büyü DC <b>'+ss[0].dc+'</b> · Saldırı <b>'+sgn(ss[0].atk)+'</b></span>':ss.map(x=>'<span class="hst">'+esc(x.n)+' DC <b>'+x.dc+'</b> · <b>'+sgn(x.atk)+'</b></span>').join('')):'')+
+  (c.conds||[]).map(k=>'<button class="hst hcond" data-a="goconds" title="Durum">'+esc(k)+'</button>').join('');
+ $('#habs').innerHTML=AB.map(a=>'<button data-roll-ab="'+a+'" aria-label="'+ABT[a]+' kontrolü at"><small>'+ABN[a]+'</small><b>'+sgn(mod(c,a))+'</b><i>'+score(c,a)+'</i></button>').join('');
  $('#hpFill').style.width=Math.max(0,Math.min(100,c.hp/mx*100))+'%';
  $('#navInf').style.display=lvOf(c,'artificer')>=2?'':'none';$('#navSpells').style.display=casters(c).length?'':'none'}
 function speedBonus(c){let s=+c.misc.speed||0;const ml=lvOf(c,'monk'),hasAr=c.inv.some(i=>i.kind==='armor'&&i.eq);if(ml>=2&&!hasAr)s+=ml>=18?30:ml>=14?25:ml>=10?20:ml>=6?15:10;if(lvOf(c,'barbarian')>=5)s+=10;return s}
@@ -767,9 +784,8 @@ function renderSheet(){const c=cur;const r=RACES[c.race]||RACES.custom;
  h+='<div class="card"><h2>Can & Durum</h2><div class="row"><input id="hpAmt" type="number" inputmode="numeric" placeholder="Miktar" style="width:110px"><button class="btn r" data-a="dmg">Hasar</button><button class="btn p" data-a="heal">İyileş</button><button class="btn" data-a="tmp">Geçici HP</button></div>'+
  '<div class="row" style="margin-top:10px"><button class="btn" data-a="short">Kısa dinlenme</button><button class="btn b" data-a="long">Uzun dinlenme</button></div><p class="mute">Hit Dice: '+c.classes.map(x=>(x.l-(c.hd[x.c]||0))+'/'+x.l+' d'+CL[x.c].hd).join(' · ')+'</p>';
  if(c.hp<=0)h+='<h3>Ölüm save’leri</h3><div class="row">Başarı '+[0,1,2].map(i=>'<button class="dot'+(c.ds>i?' ex':'')+'" data-ds="'+(i+1)+'"></button>').join('')+' &nbsp; Başarısız '+[0,1,2].map(i=>'<button class="dot" style="border-color:var(--red)'+(c.df>i?';background:var(--red)':'')+'" data-df="'+(i+1)+'"></button>').join('')+'<button class="btn sm" data-a="dsroll">Zar at</button></div>';
- h+='<h3>Durumlar</h3><div>'+CONDS.map(k=>'<button class="chip'+(c.conds.includes(k)?' on':'')+'" data-cond="'+k+'">'+k+'</button>').join('')+'</div></div>';
- h+='<div class="card"><h2>Yetenekler</h2><div class="grid3">'+AB.map(a=>'<button class="ab" data-roll-ab="'+a+'"><div class="k">'+ABN[a]+'</div><div class="m">'+sgn(mod(c,a))+'</div><div class="s">'+score(c,a)+'</div></button>').join('')+'</div><p class="mute">Dokun: yetenek kontrolü. Düzenlemek için alttaki “Karakteri düzenle”.</p>'+
- '<div class="row"><span class="mute">Zar modu:</span>'+[[-1,'Dezavantaj'],[0,'Normal'],[1,'Avantaj']].map(x=>'<button class="btn sm'+(adv===x[0]?' p':'')+'" data-adv="'+x[0]+'">'+x[1]+'</button>').join('')+'</div><div class="row" style="margin-top:8px"><button class="btn sm" data-r20="İnisiyatif|'+initVal(c)+'">İnisiyatif at '+sgn(initVal(c))+'</button></div></div>';
+ h+='<div class="row" style="margin-top:10px"><span class="mute">Zar modu:</span>'+[[-1,'Dezavantaj'],[0,'Normal'],[1,'Avantaj']].map(x=>'<button class="btn sm'+(adv===x[0]?' p':'')+'" data-adv="'+x[0]+'">'+x[1]+'</button>').join('')+'<button class="btn sm" data-r20="İnisiyatif|'+initVal(c)+'">İnisiyatif at '+sgn(initVal(c))+'</button></div><p class="mute" style="margin:4px 0 0">Yetenek kontrolü için üstteki skorlara dokun.</p>';
+ h+='<h3 id="condsH">Durumlar</h3><div>'+CONDS.map(k=>'<button class="chip'+(c.conds.includes(k)?' on':'')+'" data-cond="'+k+'">'+k+'</button>').join('')+'</div></div>';
  const sp2=saveProf(c);
  h+='<div class="card"><h2>Kurtarma Zarları</h2>'+AB.map(a=>'<div class="li"><span class="dot'+(sp2.has(a)?' on':'')+'"></span><span class="n">'+ABT[a]+'</span><button class="btn sm" data-roll-save="'+a+'">'+sgn(saveVal(c,a))+'</button></div>').join('')+'</div>';
  const ck=CL[c.classes[0].c].sk;
@@ -1077,6 +1093,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(a==='savem'){saveModal();return}
  if(a==='nadd'){noteAdd();return}
  if(a==='newc'){editModal(true);return}
+ if(a==='goconds'){go('sheet');setTimeout(()=>{const e=$('#condsH');if(e)e.scrollIntoView({block:'center'})},30);return}
  if(a==='mimodal'){miQ='';miR='';miT='';miModal();return}
  if(a==='goinf'){go('infuse');scrollTo(0,0);return}
  if(a==='fbin'){fbSignIn();return}
