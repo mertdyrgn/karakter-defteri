@@ -6,7 +6,7 @@ kuralları supabase/schema.sql ile aynı mantıkla burada uygulanır.
 """
 import copy, random, string, datetime
 
-TABLES = ['characters', 'party_members', 'party_notes', 'parties', 'party_dms', 'dm_combat', 'combat_public', 'dm_events', 'party_meta']
+TABLES = ['characters', 'party_members', 'party_notes', 'parties', 'party_dms', 'dm_combat', 'combat_public', 'dm_events', 'party_meta', 'dm_private', 'party_msgs', 'party_log']
 
 
 def gone_dm(self, r):
@@ -37,6 +37,7 @@ class MockSupabase:
         return any(p['code'] == code and p['dm'] == me for p in self.t['parties'])
 
     def cleanup_dm(self, code, user):
+        self.t['dm_private'] = [r for r in self.t['dm_private'] if not (r['code'] == code and r['dm'] == user)]
         for k in ('dm_combat', 'combat_public'):
             self.t[k] = [r for r in self.t[k] if not (r['code'] == code and r['dm'] == user)]
 
@@ -48,6 +49,8 @@ class MockSupabase:
         self.cleanup_dm(code, user)
         if not any(m['code'] == code and m['user_id'] != user for m in self.t['party_members']):
             self.t['party_meta'] = [r for r in self.t['party_meta'] if r['code'] != code]
+            self.t['party_log'] = [r for r in self.t['party_log'] if r['code'] != code]
+        self.t['party_msgs'] = [r for r in self.t['party_msgs'] if not (r['code'] == code and (r['to_user'] == user or r['from_user'] == user))]
 
     def in_use(self, code):
         return any(r['code'] == code for r in self.t['party_members']) or any(p['code'] == code for p in self.t['parties'])
@@ -67,6 +70,12 @@ class MockSupabase:
             return [r for r in rows if r['user_id'] == me or (c and r['code'] == c)]
         if table == 'party_meta':
             return [r for r in rows if c and r['code'] == c]
+        if table == 'party_log':
+            return [r for r in rows if c and r['code'] == c]
+        if table == 'party_msgs':
+            return [r for r in rows if r['from_user'] == me or r['to_user'] == me]
+        if table == 'dm_private':
+            return [r for r in rows if r['dm'] == me and self.is_dm(me, r['code'])]
         if table == 'dm_events':
             return [r for r in rows if r['to_user'] == me or r['from_dm'] == me]
         if table == 'dm_combat':
@@ -85,7 +94,7 @@ class MockSupabase:
             return r['code']
         if table == 'party_dms':
             return (r['code'], r['user_id'])
-        if table in ('dm_combat', 'combat_public'):
+        if table in ('dm_combat', 'combat_public', 'dm_private'):
             return (r['code'], r['dm'])
         return r['id']
 
@@ -151,7 +160,7 @@ class MockSupabase:
             if table == 'party_meta':
                 if row.get('code') != self.my_code(me) or not 1 <= len(str(row.get('name', '')).strip()) <= 40:
                     return denied
-            elif table in ('dm_combat', 'combat_public'):
+            elif table in ('dm_combat', 'combat_public', 'dm_private'):
                 if row.get('dm') != me or not self.is_dm(me, row['code']):
                     return denied
             elif row.get('user_id') != me:
@@ -181,6 +190,18 @@ class MockSupabase:
                 row.setdefault('id', 'e' + ''.join(random.choices(string.ascii_lowercase + string.digits, k=10)))
                 row.setdefault('done', False)
                 row.setdefault('created_at', datetime.datetime.utcnow().isoformat() + 'Z')
+            elif table == 'party_msgs':
+                to = row.get('to_user'); code = row.get('code')
+                if row.get('from_user') != me or code != self.my_code(me) or to == me or not any(m['code'] == code and m['user_id'] == to for m in self.t['party_members']) or not (self.is_dm(me, code) or self.is_dm(to, code)):
+                    return denied
+                row.setdefault('id', 'm' + ''.join(random.choices(string.ascii_lowercase + string.digits, k=10)))
+                row.setdefault('read', False)
+                row['created_at'] = datetime.datetime.utcnow().isoformat() + 'Z'
+            elif table == 'party_log':
+                if row.get('author') != me or row.get('code') != self.my_code(me):
+                    return denied
+                row['id'] = 'l' + ''.join(random.choices(string.ascii_lowercase + string.digits, k=10))
+                row['created_at'] = datetime.datetime.utcnow().isoformat() + 'Z'
             elif table == 'party_dms':
                 if row.get('user_id') != me or row.get('is_owner') or row.get('code') != self.my_code(me) or self.is_dm(me, row['code']):
                     return denied
@@ -201,6 +222,10 @@ class MockSupabase:
         if op == 'update':
             if table == 'party_members' and any(r['user_id'] != me for r in rows):
                 return denied
+            if table == 'party_msgs':
+                if any(r['to_user'] != me for r in rows):
+                    return denied
+                row = {k: v for k, v in row.items() if k == 'read'}
             if table == 'dm_events':
                 if any(r['to_user'] != me for r in rows):
                     return denied
@@ -222,8 +247,10 @@ class MockSupabase:
                 dele = [r for r in rows if r['dm'] == me]
             if table == 'party_dms':
                 dele = [r for r in rows if r['user_id'] == me or self.is_owner(me, r['code'])]
-            if table in ('dm_combat', 'combat_public'):
+            if table in ('dm_combat', 'combat_public', 'dm_private'):
                 dele = [r for r in rows if r['dm'] == me]
+            if table == 'party_log':
+                dele = [r for r in rows if r['author'] == me or self.is_dm(me, r['code'])]
             keys = {self.key(table, r) for r in dele}
             gone = [r for r in self.t[table] if self.key(table, r) in keys]
             self.t[table] = [r for r in self.t[table] if self.key(table, r) not in keys]
