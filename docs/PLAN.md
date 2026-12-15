@@ -54,8 +54,9 @@ DM paneli dört alt modüle bölündü; her biri ayrı yayınlanır ve test edil
 | # | Alt modül | İçerik | Veri modeli |
 |---|---|---|---|
 | 11a | DM temeli + inisiyatif | Parti sahibi = DM (sunucu tarafında, mevcut partiler korunur); Parti içinde yalnız DM'e görünen DM görünümü; inisiyatif (oyuncular otomatik, canavar/NPC eklenir), tur sayacı, canavar hasar/iyileşme/durum; oyuncular sırayı ve canavarların yaklaşık durumunu görür | `parties(code, dm)`, `dm_combat(code, state)` (DM yazar, parti okur — tam HP yalnız DM'e) |
-| 11b | Zar isteği | DM istek gönderir (skill/save/check, gizli seçeneği); oyuncu kendi bonusuyla tek dokunuşla atar; sonuçlar DM'e sıralı | `roll_requests`, `roll_results` (RLS) |
+| 11b | Zar isteği + DM gizli zarı | (1) DM istek gönderir (skill/save/check); oyuncu kendi bonusuyla tek dokunuşla atar; sonuçlar DM'e sıralı. (2) Gizli zar: DM, paylaşılan karakter verisinden bonusları hesaplayıp kendi ekranında atar; oyuncuya bildirim gitmez; tek karakter ya da tüm parti, avantaj/dezavantaj, DC'ye göre geçti/kaldı | `roll_requests`, `roll_results` (RLS); gizli zar veritabanı gerektirmez (isteğe bağlı DM günlüğü `dm_records`) |
 | 11c | Ganimet ve ödül | DM eşya (katalog/serbest), altın, XP gönderir; oyuncu kabul edince envantere/paraya işlenir; ganimet geçmişi | `loot_offers` (RLS); karaktere `coins{}` |
+| 11e | Özel mesajlar | DM → bir ya da birkaç oyuncu; oyuncu → yalnız DM; bildirim, okunmamış sayacı, kalıcı geçmiş; mesajı yalnız gönderen ve alıcı görür | `party_messages(code, from, to, body)` (RLS: gönderen veya alıcı okur) |
 | 11d | Hazırlık ve notlar | Kayıtlı karşılaşmalar → tek dokunuşla inisiyatife; zorluk tahmini (DMG 2014 XP eşikleri); NPC defteri; DM'e özel notlar | `dm_records` (yalnız DM okur/yazar) |
 
 **Gezinme (Modül 3 ve 8 ile birlikte).** Alt menü: *Karakter* (sayfa + Combat Mode düğmesi), *Büyü*, *Eşya* (ekipman, envanter, attunement, infusion, crafting, eşya veritabanı), *Parti* (parti, notlar, GM için DM paneli), *Daha fazla* (yoldaşlar, araçlar, kitaplık, sınıf rehberi). Bu geçiş ayrı ve geri alınabilir bir adım olarak yapılır.
