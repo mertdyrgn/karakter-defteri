@@ -47,6 +47,17 @@ Her modülde: veri modeli değişikliği (varsa geriye uyumlu), arayüz, test, y
 | 10 | Crafting atölyesi | Projeler: eşya, yöntem (DMG 2014 / Xanathar's / DM özel kuralı), süre, maliyet, malzeme, alet, ilerleme, tamamlayınca envantere aktarma | `crafting[]` | orta |
 | 11 | DM paneli | Parti sahibi = gerçek GM (sunucu tarafında); inisiyatif takibi, karşılaşmalar, canavar/NPC kayıtları, ganimet, oturum notları; GM oyuncu verisini değiştiremez | yeni tablolar: `parties`, `dm_encounters`, `dm_records` (RLS) | yüksek |
 
+### Modül 11 ayrıntısı (kullanıcı seçimi: dördü de, 2026-12-15)
+
+DM paneli dört alt modüle bölündü; her biri ayrı yayınlanır ve test edilir. İlke: DM oyuncu karakterine doğrudan yazamaz; verdiği her şeyi oyuncu onaylar.
+
+| # | Alt modül | İçerik | Veri modeli |
+|---|---|---|---|
+| 11a | DM temeli + inisiyatif | Parti sahibi = DM (sunucu tarafında, mevcut partiler korunur); Parti içinde yalnız DM'e görünen DM görünümü; inisiyatif (oyuncular otomatik, canavar/NPC eklenir), tur sayacı, canavar hasar/iyileşme/durum; oyuncular sırayı ve canavarların yaklaşık durumunu görür | `parties(code, dm)`, `dm_combat(code, state)` (DM yazar, parti okur — tam HP yalnız DM'e) |
+| 11b | Zar isteği | DM istek gönderir (skill/save/check, gizli seçeneği); oyuncu kendi bonusuyla tek dokunuşla atar; sonuçlar DM'e sıralı | `roll_requests`, `roll_results` (RLS) |
+| 11c | Ganimet ve ödül | DM eşya (katalog/serbest), altın, XP gönderir; oyuncu kabul edince envantere/paraya işlenir; ganimet geçmişi | `loot_offers` (RLS); karaktere `coins{}` |
+| 11d | Hazırlık ve notlar | Kayıtlı karşılaşmalar → tek dokunuşla inisiyatife; zorluk tahmini (DMG 2014 XP eşikleri); NPC defteri; DM'e özel notlar | `dm_records` (yalnız DM okur/yazar) |
+
 **Gezinme (Modül 3 ve 8 ile birlikte).** Alt menü: *Karakter* (sayfa + Combat Mode düğmesi), *Büyü*, *Eşya* (ekipman, envanter, attunement, infusion, crafting, eşya veritabanı), *Parti* (parti, notlar, GM için DM paneli), *Daha fazla* (yoldaşlar, araçlar, kitaplık, sınıf rehberi). Bu geçiş ayrı ve geri alınabilir bir adım olarak yapılır.
 
 ## 4. Doğrulama
