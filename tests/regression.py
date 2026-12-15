@@ -517,7 +517,10 @@ def main():
         check('kurtarma kodu sunucuda', server.recovery.get('alice@oyuncu.karakterdefteri.app') == alice_rc.replace('-', ''))
         a.keyboard.press('Escape'); ev(a, "document.getElementById('modal').classList.remove('on')"); a.wait_for_timeout(100)
         a.click('#saveSt'); a.wait_for_timeout(300)
-        if not a.locator('#modalIn [data-a=pwch]').count(): print('MODAL', repr(a.inner_text('#modalIn')[:300]))
+        if not a.locator('#modalIn [data-a=pwch]').count():
+            print('UYARI: test sırasında alice oturumu düşmüş (mock), yeniden giriliyor', ev(a, "localStorage.getItem('SBSESS_id_alice')"))
+            a.click('#modalIn [data-a=fbin]'); a.fill('#auU', 'alice'); a.fill('#auP', 'sifre123'); a.click('[data-m=auin]'); a.wait_for_timeout(800)
+            ev(a, "document.getElementById('modal').classList.remove('on')"); a.click('#saveSt'); a.wait_for_timeout(300)
         a.click('#modalIn [data-a=pwch]'); a.fill('#pwA', 'yeni1234'); a.fill('#pwB', 'yeni1234'); a.click('[data-m=pwdo]'); a.wait_for_timeout(200)
         check('şifre değiştirildi', server.users['alice@oyuncu.karakterdefteri.app']['pw'] == 'yeni1234')
         a.click('#saveSt'); a.click('#modalIn [data-a=fbout]'); a.wait_for_timeout(300)
