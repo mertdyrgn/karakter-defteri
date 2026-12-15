@@ -407,7 +407,7 @@ function dmgRoll(label,dice,bonus,crit){const m=dice.match(/(\d*)d(\d+)/);if(!m)
 function show(label,total,det){rollLog.unshift({label,total,det,t:new Date().toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})});rollLog=rollLog.slice(0,30);const t=$('#toast');t.innerHTML='<div style="font-size:14px;color:#b9b4a8">'+esc(label)+'</div><b>'+esc(total)+'</b><div style="font-size:13px;color:#b9b4a8">'+esc(det)+'</div>';t.style.display='block';clearTimeout(show.t);show.t=setTimeout(()=>t.style.display='none',2600)}
 
 /* ================= MODAL ================= */
-function openM(html){$('#modalIn').innerHTML=html;$('#modal').classList.add('on')}
+function openM(html){const mi=$('#modalIn');mi.oninput=null;mi.onchange=null;mi.innerHTML=html;$('#modal').classList.add('on')}
 function closeM(){$('#modal').classList.remove('on')}
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeM()});
 
@@ -564,9 +564,9 @@ function pcard(c,m){const mx=hpMax(c),hp=c.hp==null?mx:c.hp,pct=Math.max(0,Math.
  '<div class="pstats"><div><b>'+acCalc(c)+'</b><span>AC</span></div><div><b>'+sgn(initVal(c))+'</b><span>İnisiyatif</span></div><div><b>'+(10+skillVal(c,'perception','wis'))+'</b><span>Pasif Algı</span></div><div><b>'+((RACES[c.race]||RACES.custom).sp+speedBonus(c))+'</b><span>Hız</span></div></div>'+
  (c.conds.length?'<div style="margin-top:6px">'+c.conds.map(k=>'<span class="chip on">'+esc(k)+'</span>').join('')+'</div>':'')+(slots?'<p class="mute" style="margin:6px 0 0">Slot: '+slots+'</p>':'')+'</div>'}
 function renderParty(){const el=$('#v-party');if(!el)return;let h='';
- if(!window.claude&&!fbUser){const msg=fbState==='off'?'<p>Parti modu bu sürümde henüz kapalı.</p>':fbState==='fail'?'<p>Hesap sistemine bağlanılamadı. İnternet bağlantını kontrol edip sayfayı yenile.</p>':fbState==='loading'?'<p class="mute">Bağlanıyor…</p>':'<p>Partiye katılmak ya da parti kurmak için Google hesabınla giriş yap. Giriş yapınca karakterlerin her cihazında da görünür.</p><button class="btn b" data-a="fbin">Google ile giriş yap</button>';el.innerHTML='<div class="card"><h2>Parti modu</h2><p class="mute">Partideki herkes (GM dahil) birbirinin karakterini canlı görür: HP, AC, durumlar, slotlar ve tüm sayfa.</p>'+msg+'</div>';return}
+ if(!window.claude&&!fbUser){const msg=fbState==='fail'?'<p>Hesap sistemine bağlanılamadı. İnternet bağlantını kontrol edip sayfayı yenile.</p>':fbState==='loading'?'<p class="mute">Bağlanıyor…</p>':'<p>Partiye katılmak ya da parti kurmak için hesabınla giriş yap (kullanıcı adı + şifre, e-posta gerekmez). Giriş yapınca karakterlerin her cihazında da görünür.</p><button class="btn b" data-a="fbin">Giriş yap / Hesap oluştur</button>';el.innerHTML='<div class="card"><h2>Parti modu</h2><p class="mute">Partideki herkes (GM dahil) birbirinin karakterini canlı görür: HP, AC, durumlar, slotlar ve tüm sayfa.</p>'+msg+'</div>';return}
  if(!db||!uid){h='<div class="card"><h2>Parti modu</h2><p>Parti modunda grubundaki herkes (GM dahil) birbirinin karakterini canlı görür: HP, AC, durumlar, slotlar ve tüm sayfa.</p><p>Bunun için siteyi Claude hesabınla giriş yapmış olarak açman ve sitede <b>düzenleme iznin</b> olması gerekiyor.</p><p class="mute">'+(window.claude?'Hesap bağlantısı kuruluyor ya da bu görünümde kullanılamıyor.':'')+' Sitenin sahibi arkadaşlarını Paylaş menüsünden e-posta ile Editor olarak davet etmeli. Herkese açık bağlantıyla açanlar karakterlerini yalnızca kendi cihazlarında tutabilir.</p></div>';el.innerHTML=h;return}
- if(canWrite===false||pState==='denied'){h='<div class="card"><h2>Parti modu</h2>'+(window.claude?'<p>Bu sitede yalnızca görüntüleme iznin var, bu yüzden partiye katılamazsın.</p><p class="mute">Sitenin sahibinden seni Paylaş menüsünden e-posta ile Editor olarak davet etmesini iste. Karakterlerin bu arada bu cihazda kayıtlı kalır.</p>':'<p>Parti verisine yazma izni alınamadı. Sitenin veritabanı kuralları henüz ayarlanmamış olabilir.</p>')+'</div>';el.innerHTML=h;return}
+ if(canWrite===false||pState==='denied'){h='<div class="card"><h2>Parti modu</h2>'+(window.claude?'<p>Bu sitede yalnızca görüntüleme iznin var, bu yüzden partiye katılamazsın.</p><p class="mute">Sitenin sahibinden seni Paylaş menüsünden e-posta ile Editor olarak davet etmesini iste. Karakterlerin bu arada bu cihazda kayıtlı kalır.</p>':'<p>Parti verisine yazma izni alınamadı. Çıkış yapıp tekrar giriş yapmayı dene.</p>')+'</div>';el.innerHTML=h;return}
  if(!party){h='<div class="card"><h2>Parti modu</h2><p>Bir parti kur ya da GM’inin verdiği kodla katıl. Partideki herkes (GM dahil) paylaşılan karakterleri canlı görür. Herkes yalnızca kendi karakterini düzenleyebilir.</p><label class="fl">Oyuncu adın</label><input id="pName" maxlength="40" placeholder="ör. Mert" value="'+esc(fbUser&&fbUser.displayName?fbUser.displayName.split(' ')[0]:'')+'"><label class="fl">Rolün</label><select id="pRole"><option value="player">Oyuncu</option><option value="gm">GM (oyun yöneticisi)</option></select>'+
   '<h3>Yeni parti</h3><button class="btn b" data-a="pcreate">Parti kur ve kod al</button><h3>Var olan partiye katıl</h3><div class="row"><input id="pCode" maxlength="6" placeholder="KOD" style="flex:1;text-transform:uppercase;letter-spacing:3px"><button class="btn p" data-a="pjoin">Katıl</button></div></div>';el.innerHTML=h;return}
  const list=allPartyChars();const ms=members.slice();if(!ms.some(m=>m.id===uid))ms.push({id:uid,name:party.name,role:party.role});ms.sort((a,b)=>(b.role==='gm')-(a.role==='gm')||(a.id===uid?-1:b.id===uid?1:0));
@@ -615,6 +615,7 @@ $('#dice').addEventListener('click',()=>{openM('<h2>Zar</h2><div class="grid3">'
 let pressT=null,longP=false;
 document.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-rd]');if(!b)return;longP=false;pressT=setTimeout(()=>{longP=true;const[l,d,bn]=b.dataset.rd.split('|');dmgRoll(l+' (KRİTİK)',d,+bn,true)},550)});
 document.addEventListener('pointerup',()=>clearTimeout(pressT));
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.id==='auP'||e.target.id==='auU')){e.preventDefault();authDo('in')}});
 document.addEventListener('change',e=>{const c=cur,t=e.target;if(!c)return;
  if(t.id==='fTools'){c.tools=t.value;dirty()}if(t.id==='fLang'){c.lang=t.value;dirty()}if(t.id==='fNotes'){c.notes=t.value;dirty()}
  if(t.id==='pNameE'&&party){party.name=t.value.trim().slice(0,40)||'Oyuncu';saveLocal();partyWrite();return}
@@ -670,7 +671,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||
  if(a==='elixir'){const r=Math.floor(Math.random()*6);c.elixirs.push(ELIX[r]);show('Experimental Elixir',r+1,ELIX[r].split(':')[0]);rerender();return}
  if(a==='edit'){editModal(false);return}
  if(a==='savem'){saveModal();return}
- if(a==='fbin'){closeM();fbSignIn();return}
+ if(a==='fbin'){fbSignIn();return}
  if(a==='fbout'){closeM();fbSignOut();return}
  if(a==='pcreate'){partyJoin(newCode(),true);return}
  if(a==='pjoin'){const code=($('#pCode').value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length!==6){show('Kod','?','6 karakterli parti kodunu gir');return}partyJoin(code,false);return}
@@ -687,6 +688,8 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||
  if(a==='libexp'){const txt=JSON.stringify(lib.map(({id,...r})=>r));try{navigator.clipboard.writeText(txt).then(()=>show('Kopyalandı','✓','Kitaplık panoda'),()=>{$('#libJson').value=txt;show('Metin kutusuna yazıldı','✓','Elle kopyala')})}catch(err){$('#libJson').value=txt}return}
  const m=d.m;if(!m)return;
  if(m==='close'){closeM();return}
+ if(m==='auin'){authDo('in');return}
+ if(m==='auup'){authDo('up');return}
  if(m==='dl'){downloadBackup();return}
  if(m==='fbcopy'){try{navigator.clipboard.writeText($('#fbTxt').value).then(()=>show('Kopyalandı','✓',''),()=>show('Kopyalanamadı','!','Metni elle seç'))}catch(err){}return}
  if(m==='die'){const r=rollDice('1d'+d.d);show('d'+d.d,r.t,'');return}
@@ -715,19 +718,51 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||
  if(m==='libsave'){const k=d.k,n=$('#lName').value.trim();if(!n)return;const x={id:uidGen(),kind:k,name:n,src:$('#lSrc').value,desc:$('#lDesc').value};if(k==='item'){x.rar=$('#lRar').value;x.type=$('#lType').value;x.acB=+$('#lAc').value||0;x.atkB=+$('#lAt').value||0;x.dice=$('#lDice').value;x.att=!!$('#lAtt').value}else{x.lvl=+$('#lLvl').value||0;if($('#lCls'))x.cls=$('#lCls').value}lib.push(x);save(null);closeM();renderLib();return}
 });
 
-/* ================= FIREBASE (GitHub sürümü) ================= */
-const FIREBASE_CONFIG=null;
-let fbAuth=null,fbUser=null,fbState=FIREBASE_CONFIG?'loading':'off';
+/* ================= HESAP & PARTİ: Supabase (GitHub sürümü) ================= */
+const SB_URL='https://grxmdwjjbqddpjbzecdy.supabase.co',SB_KEY='sb_publishable_Hrj_9dQYd8Zgqjw9Yl-foQ_hWUMVOz5';
+const SB_JS='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js';
+let sb=null,fbUser=null,fbState='loading';
 function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
-async function fbInit(){if(window.claude||!FIREBASE_CONFIG)return;try{const b='https://www.gstatic.com/firebasejs/10.12.2/';await loadScript(b+'firebase-app-compat.js');await loadScript(b+'firebase-auth-compat.js');await loadScript(b+'firebase-firestore-compat.js');
- firebase.initializeApp(FIREBASE_CONFIG);fbAuth=firebase.auth();try{await fbAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL)}catch(e){}try{await fbAuth.getRedirectResult()}catch(e){}
- fbAuth.onAuthStateChanged(u=>{fbUser=u;fbState=u?'in':'out';if(u)cloudStart(firebase.firestore(),u.uid,true);else cloudStop();status();if(isView('party'))renderParty()})}
+const sbErr=e=>{const c=(e&&(e.code||''))+'';return{code:(c==='42501'||/row-level security/i.test((e&&e.message)||''))?'permission-denied':(c||'unavailable'),message:(e&&e.message)||''}};
+const docSnap=(id,v)=>({id,exists:v!==undefined&&v!==null,data:()=>v||undefined,metadata:{fromCache:false,hasPendingWrites:false}});
+// Sitenin geri kalanının kullandığı küçük belge arayüzü → Supabase tabloları
+function sbAdapter(){const P=p=>p.split('/');return{
+ doc(path){const s=P(path);
+  if(s[0]==='data'&&s[1]==='users')return{
+   get:async()=>{const{data,error}=await sb.from('characters').select('data').eq('id',s[3]).maybeSingle();if(error)throw sbErr(error);return docSnap(s[3],data&&data.data)},
+   set:async d=>{const{error}=await sb.from('characters').upsert({user_id:s[2],id:s[3],data:d,upd:+d.upd||Date.now(),updated_at:new Date().toISOString()});if(error)throw sbErr(error)},
+   delete:async()=>{const{error}=await sb.from('characters').delete().eq('id',s[3]);if(error)throw sbErr(error)}};
+  if(s[0]==='party')return{
+   get:async()=>{const{data,error}=await sb.from('party_members').select('*').eq('user_id',s[1]).maybeSingle();if(error)throw sbErr(error);return docSnap(s[1],data)},
+   set:async d=>{const{error}=await sb.from('party_members').upsert({user_id:s[1],code:d.code,role:d.role,name:d.name,chars:d.chars,at:d.at,updated_at:new Date().toISOString()});if(error)throw sbErr(error)},
+   delete:async()=>{const{error}=await sb.from('party_members').delete().eq('user_id',s[1]);if(error)throw sbErr(error)}};
+  throw new TypeError('bilinmeyen yol '+path)},
+ collection(path){const s=P(path);
+  if(s[0]==='data'&&s[1]==='users')return{get:async()=>{const{data,error}=await sb.from('characters').select('id,data');if(error)throw sbErr(error);const docs=(data||[]).map(r=>docSnap(r.id,r.data));return{docs,size:docs.length,empty:!docs.length,metadata:{fromCache:false}}}};
+  if(s[0]==='party')return{where:(f,op,val)=>({onSnapshot(next,err){let dead=false;const load=async()=>{if(dead)return;const{data,error}=await sb.from('party_members').select('*').eq('code',val);if(dead)return;if(error){err&&err(sbErr(error));return}const docs=(data||[]).map(r=>docSnap(r.user_id,r));next({docs,size:docs.length,empty:!docs.length,metadata:{fromCache:false},docChanges:()=>[]})};
+   load();const ch=sb.channel('party-'+val+'-'+Math.random().toString(36).slice(2,7)).on('postgres_changes',{event:'*',schema:'public',table:'party_members',filter:'code=eq.'+val},()=>load()).subscribe();
+   const iv=setInterval(load,30000);const vis=()=>{if(document.visibilityState==='visible')load()};document.addEventListener('visibilitychange',vis);
+   return()=>{dead=true;clearInterval(iv);document.removeEventListener('visibilitychange',vis);try{sb.removeChannel(ch)}catch(e){}}}})};
+  throw new TypeError('bilinmeyen koleksiyon '+path)}}}
+async function fbInit(){if(window.claude)return;try{await loadScript(SB_JS);sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
+ let started=null;sb.auth.onAuthStateChange((ev,session)=>{const u=session&&session.user;fbUser=u?{id:u.id,email:u.email,displayName:userLabel(u.email)}:null;fbState=u?'in':'out';
+  if(u&&started!==u.id){started=u.id;setTimeout(()=>cloudStart(sbAdapter(),u.id,true),0)}else if(!u&&started){started=null;cloudStop()}status();if(isView('party'))renderParty()});
+ const{data}=await sb.auth.getSession();if(!data||!data.session){fbState='out';status();if(isView('party'))renderParty()}}
  catch(e){fbState='fail';status();if(isView('party'))renderParty()}}
-async function fbSignIn(){if(!fbAuth){show('Bağlantı yok','!','Sayfayı yenile');return}const pr=new firebase.auth.GoogleAuthProvider();try{await fbAuth.signInWithPopup(pr)}catch(e){const c=(e&&e.code)||'';if(/popup-blocked|operation-not-supported|web-storage/.test(c)){try{await fbAuth.signInWithRedirect(pr)}catch(e2){show('Giriş yapılamadı','!',e2.code||'')}}else if(!/popup-closed|cancelled-popup/.test(c))show('Giriş yapılamadı','!',c)}}
-async function fbSignOut(){try{flush();await fbAuth.signOut();show('Çıkış yapıldı','✓','Karakterlerin bu cihazda kalır')}catch(e){}}
-function accountRow(){if(window.claude)return'';if(fbState==='off')return'';if(fbState==='fail')return'<div class="li"><span class="n">Google hesabın</span><b style="color:var(--red)">Bağlanamadı</b></div>';
- if(fbUser)return'<div class="li"><span class="n">Google hesabın <span class="mute">('+esc(fbUser.email||fbUser.displayName||'')+' · her cihazda aynı karakterler)</span></span><button class="btn sm" data-a="fbout">Çıkış</button></div>';
- return'<div class="li"><span class="n">Google hesabın <span class="mute">(giriş yaparsan karakterlerin her cihazda olur ve partiye katılabilirsin)</span></span><button class="btn sm p" data-a="fbin">Giriş yap</button></div>'}
+const USER_DOMAIN='@oyuncu.karakterdefteri.app';
+function userLabel(email){email=String(email||'');return email.endsWith(USER_DOMAIN)?email.slice(0,-USER_DOMAIN.length):email}
+function toEmail(v){v=String(v||'').trim();if(v.includes('@'))return v.toLowerCase();const tr={'ç':'c','ğ':'g','ı':'i','ö':'o','ş':'s','ü':'u','Ç':'c','Ğ':'g','İ':'i','Ö':'o','Ş':'s','Ü':'u'};v=v.replace(/[çğıöşüÇĞİÖŞÜ]/g,c=>tr[c]).toLowerCase().replace(/[^a-z0-9._-]/g,'');return v?v+USER_DOMAIN:''}
+const AUTH_TR=m=>{m=String(m||'');if(/invalid login/i.test(m))return'Kullanıcı adı veya şifre yanlış.';if(/already registered|already exists/i.test(m))return'Bu kullanıcı adı alınmış. Giriş yapmayı dene.';if(/password should be at least|weak/i.test(m))return'Şifre en az 6 karakter olmalı.';if(/rate limit/i.test(m))return'Çok fazla deneme yapıldı; birkaç dakika sonra tekrar dene.';if(/not confirmed/i.test(m))return'Hesap henüz onaylanmadı (site sahibinin e-posta onayını kapatması gerekiyor).';if(/invalid.*email|email.*invalid/i.test(m))return'Geçersiz kullanıcı adı ya da e-posta.';return m||'Bilinmeyen hata.'};
+function fbSignIn(){if(!sb){show('Bağlantı yok','!','Sayfayı yenile');return}
+ openM('<h2>Hesap</h2><p class="mute">Hesapla giriş yaparsan karakterlerin her cihazında görünür ve partiye katılabilirsin. E-posta gerekmez; kendine bir kullanıcı adı seçmen yeterli.</p><label class="fl">Kullanıcı adı (ya da e-posta)</label><input id="auU" autocomplete="username" autocapitalize="none" spellcheck="false"><label class="fl">Şifre (en az 6 karakter)</label><input id="auP" type="password" autocomplete="current-password"><p class="mute" id="auMsg"></p><div class="row" style="margin-top:6px"><button class="btn p" data-m="auin">Giriş yap</button><button class="btn b" data-m="auup">Yeni hesap oluştur</button><button class="btn" data-m="close">Vazgeç</button></div><p class="mute">Şifreni unutursan sıfırlama e-postası gönderilemez; şifreni bir yere not et.</p>')}
+async function authDo(kind){const email=toEmail($('#auU').value),pw=$('#auP').value,msg=$('#auMsg');if(!email){msg.textContent='Bir kullanıcı adı yaz.';return}if(pw.length<6){msg.textContent='Şifre en az 6 karakter olmalı.';return}msg.textContent='Bekle…';
+ try{if(kind==='in'){const{error}=await sb.auth.signInWithPassword({email,password:pw});if(error)throw error;closeM();show('Giriş yapıldı','✓',userLabel(email))}
+  else{const{data,error}=await sb.auth.signUp({email,password:pw});if(error)throw error;if(!data.session){msg.textContent='Hesap oluşturuldu ama e-posta onayı bekliyor. Site sahibinin Supabase’te e-posta onayını kapatması gerekiyor.';return}closeM();show('Hesap oluşturuldu','✓','Karakterlerin artık hesabına da kaydediliyor')}}
+ catch(e){msg.textContent=AUTH_TR(e&&e.message)}}
+async function fbSignOut(){try{flush();await sb.auth.signOut();show('Çıkış yapıldı','✓','Karakterlerin bu cihazda kalır')}catch(e){}}
+function accountRow(){if(window.claude)return'';if(fbState==='fail')return'<div class="li"><span class="n">Hesabın</span><b style="color:var(--red)">Bağlanamadı</b></div>';if(fbState==='loading')return'<div class="li"><span class="n">Hesabın</span><span class="mute">Bağlanıyor…</span></div>';
+ if(fbUser)return'<div class="li"><span class="n">Hesabın: <b>'+esc(fbUser.displayName)+'</b> <span class="mute">(her cihazda aynı karakterler)</span></span><button class="btn sm" data-a="fbout">Çıkış</button></div>';
+ return'<div class="li"><span class="n">Hesap <span class="mute">(giriş yaparsan karakterlerin her cihazda olur ve partiye katılabilirsin)</span></span><button class="btn sm p" data-a="fbin">Giriş yap</button></div>'}
 
 /* ================= BAŞLANGIÇ ================= */
 function starter(){const c=blank();c.name='Örnek Savaşçı';c.race='human';c.skills={athletics:1,perception:1};c.inv=[{id:uidGen(),kind:'weapon',name:'Longsword',ref:'Longsword',qty:1,eq:true},{id:uidGen(),kind:'weapon',name:'Longbow',ref:'Longbow',qty:1,eq:true},{id:uidGen(),kind:'armor',name:'Chain Mail',ref:'Chain Mail',qty:1,eq:true},{id:uidGen(),kind:'shield',name:'Shield',ref:'Shield',qty:1,eq:true},{id:uidGen(),kind:'gear',name:'Arrows',qty:20},{id:uidGen(),kind:'gear',name:'Explorer’s pack',qty:1}];c.notes='Örnek karakter — düzenle ya da “+ Yeni” ile kendi karakterini oluştur.';c.sample=true;c.hp=hpMax(c);return c}
