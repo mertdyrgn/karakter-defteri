@@ -61,6 +61,12 @@ DM paneli dört alt modüle bölündü; her biri ayrı yayınlanır ve test edil
 
 **Gezinme (Modül 3 ve 8 ile birlikte).** Alt menü: *Karakter* (sayfa + Combat Mode düğmesi), *Büyü*, *Eşya* (ekipman, envanter, attunement, infusion, crafting, eşya veritabanı), *Parti* (parti, notlar, GM için DM paneli), *Daha fazla* (yoldaşlar, araçlar, kitaplık, sınıf rehberi). Bu geçiş ayrı ve geri alınabilir bir adım olarak yapılır.
 
+## Durum
+
+- Modül 0 (güvenlik ağı) — tamamlandı.
+- Modül 1 (karakter paneli) — tamamlandı.
+- Modül 11a (DM temeli + inisiyatif) — tamamlandı. Test ortamı merkezi sahte sunucuya (`tests/mock_server.py`) taşındı; sekmeler arası localStorage gecikmesinin yol açtığı sahte hatalar giderildi.
+
 ## 4. Doğrulama
 
 Her modülden sonra `tests/regression.py` çalıştırılır. Kapsam: ilk açılış, karakter oluşturma/düzenleme, multiclass hesapları (HP, AC, saldırı, save DC), büyü slotları, attunement, eşya kataloğu, kitaplık, JSON yedek/geri yükleme, eski (v1) kayıt göçü, hesap girişi, parti (kurma, katılma, canlı güncelleme, not, çıkarma), konsol hataları, 390 px mobil görünüm. Supabase kuralları gerçek veritabanında, geri alınan işlemlerle test edilir.

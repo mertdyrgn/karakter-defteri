@@ -65,3 +65,36 @@ create or replace function private.party_notes_guard() returns trigger language 
 begin new.author := old.author; new.code := old.code; new.created_at := old.created_at; new.updated_at := now(); return new; end $$;
 create trigger party_notes_guard before update on public.party_notes for each row execute function private.party_notes_guard();
 alter publication supabase_realtime add table public.party_notes;
+
+-- ===== 11a: DM temeli + inisiyatif =====
+create table public.parties (
+  code text primary key check (code ~ '^[A-Z0-9]{6}$'),
+  dm uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+alter table public.parties enable row level security;
+create or replace function private.code_in_use(c text) returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.party_members where code = c) or exists (select 1 from public.parties where code = c) $$;
+create or replace function private.is_dm(c text) returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.parties where code = c and dm = (select auth.uid())) $$;
+revoke all on function private.code_in_use(text) from public, anon; revoke all on function private.is_dm(text) from public, anon;
+grant execute on function private.code_in_use(text) to authenticated; grant execute on function private.is_dm(text) to authenticated;
+create policy "parties read own party" on public.parties for select to authenticated using (dm = (select auth.uid()) or code = (select private.my_party_code()));
+create policy "parties create as dm" on public.parties for insert to authenticated with check (dm = (select auth.uid()) and (not private.code_in_use(code) or code = (select private.my_party_code())));
+create policy "parties delete by dm" on public.parties for delete to authenticated using (dm = (select auth.uid()));
+create or replace function private.party_role_guard() returns trigger language plpgsql security definer set search_path = '' as $$
+begin if new.role = 'gm' and not exists (select 1 from public.parties p where p.code = new.code and p.dm = new.user_id) then new.role := 'player'; end if; return new; end $$;
+create trigger party_role_guard before insert or update on public.party_members for each row execute function private.party_role_guard();
+create table public.dm_combat (code text primary key references public.parties(code) on delete cascade, state jsonb not null default '{}'::jsonb, updated_at timestamptz not null default now());
+alter table public.dm_combat enable row level security;
+create policy "dm combat select" on public.dm_combat for select to authenticated using (private.is_dm(code));
+create policy "dm combat insert" on public.dm_combat for insert to authenticated with check (private.is_dm(code));
+create policy "dm combat update" on public.dm_combat for update to authenticated using (private.is_dm(code)) with check (private.is_dm(code));
+create policy "dm combat delete" on public.dm_combat for delete to authenticated using (private.is_dm(code));
+create table public.combat_public (code text primary key references public.parties(code) on delete cascade, state jsonb not null default '{}'::jsonb, updated_at timestamptz not null default now());
+alter table public.combat_public enable row level security;
+create policy "combat public read party" on public.combat_public for select to authenticated using (code = (select private.my_party_code()) or private.is_dm(code));
+create policy "combat public insert dm" on public.combat_public for insert to authenticated with check (private.is_dm(code));
+create policy "combat public update dm" on public.combat_public for update to authenticated using (private.is_dm(code)) with check (private.is_dm(code));
+create policy "combat public delete dm" on public.combat_public for delete to authenticated using (private.is_dm(code));
+alter publication supabase_realtime add table public.combat_public;

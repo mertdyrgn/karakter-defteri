@@ -6,6 +6,8 @@ Her modülden sonra çalıştırılır; tümü geçmeden yayın yapılmaz.
 """
 import json, os, re, sys, tempfile
 from playwright.sync_api import sync_playwright
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from mock_server import MockSupabase
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, 'index.html')
@@ -33,6 +35,8 @@ def main():
     with sync_playwright() as pw:
         br = pw.chromium.launch()
         ctx = br.new_context(viewport={'width': 390, 'height': 844}, accept_downloads=True)
+        server = MockSupabase()
+        ctx.expose_function('__sbq', server.handle)
         errors = []
 
         def page(uid, preset=None):
@@ -154,7 +158,7 @@ def main():
         g = page('gm')
         g.click('nav button[data-v=party]'); g.click('#v-party [data-a=fbin]')
         g.fill('#auU', 'dm'); g.fill('#auP', 'sifre123'); g.click('[data-m=auup]'); g.wait_for_timeout(300)
-        g.select_option('#pRole', 'gm'); g.click('[data-a=pcreate]'); g.wait_for_timeout(1200)
+        check('DM kutucuğu varsayılan işaretli', g.is_checked('#pDM')); g.click('[data-a=pcreate]'); g.wait_for_timeout(1500)
         code = g.inner_text('.code').strip()
         check('parti kuruldu', re.fullmatch(r'[A-Z0-9]{6}', code) is not None, code)
         a.click('#saveSt'); a.click('#modalIn [data-a=fbin]')
@@ -166,6 +170,43 @@ def main():
         pt = g.inner_text('#v-party')
         check('GM oyuncuyu görüyor', 'Testçi' in pt)
         check('GM canlı HP görüyor', '50/62' in pt, re.findall(r'HP \d+/\d+', pt))
+
+        # 10b. DM paneli (11a)
+        check('kurucu sunucuda DM', any(p['code'] == code and p['dm'] == 'id_dm' for p in server.t['parties']))
+        check('DM paneli sekmesi DM’de görünür', g.locator('[data-dmtab=dm]').count() == 1)
+        check('DM paneli oyuncuda görünmez', a.locator('[data-dmtab=dm]').count() == 0)
+        a.wait_for_timeout(1200)
+        check('oyuncunun rolü sunucuda player', next(r['role'] for r in server.t['party_members'] if r['user_id'] == 'id_alice') == 'player')
+        # oyuncu kendini GM yazmaya çalışırsa sunucu düşürür
+        server.handle({'op': 'upsert', 'me': 'id_alice', 'table': 'party_members', 'row': dict(next(r for r in server.t['party_members'] if r['user_id'] == 'id_alice'), role='gm')})
+        check('sahte GM iddiası reddedilir', next(r['role'] for r in server.t['party_members'] if r['user_id'] == 'id_alice') == 'player')
+        check('oyuncu DM savaş verisini okuyamaz', server.handle({'op': 'select', 'me': 'id_alice', 'table': 'dm_combat'})['data'] == [])
+        g.click('[data-dmtab=dm]'); g.wait_for_timeout(300)
+        g.click('[data-dm=addnpc]'); g.fill('#nnName', 'Goblin'); g.fill('#nnCnt', '2'); g.fill('#nnAc', '15'); g.fill('#nnHp', '7'); g.fill('#nnInit', '2'); g.click('[data-m=npcadd]'); g.wait_for_timeout(200)
+        check('2 canavar eklendi', 'Goblin 1' in g.inner_text('#dmPanel') and 'Goblin 2' in g.inner_text('#dmPanel'))
+        g.click('[data-dm=start]'); g.wait_for_timeout(900)
+        dp = g.inner_text('#dmPanel')
+        check('savaş başladı (tur 1)', 'Tur 1' in dp)
+        check('oyuncu karakteri sıraya eklendi', 'Testçi' in dp)
+        gid = ev(g, "[...document.querySelectorAll('[data-dmhp]')][0].dataset.dmhp.split('|')[0]")
+        g.fill('#dmhp_' + gid, '4'); tap(g, f'[data-dmhp="{gid}|-1"]'); g.wait_for_timeout(200)
+        check('canavara hasar (7→3)', '3/7' in g.inner_text('#dmPanel'))
+        a.click('nav button[data-v=sheet]'); a.click('nav button[data-v=party]'); a.wait_for_timeout(1500)
+        cc = a.inner_text('#combatCard')
+        check('oyuncu savaş kartını görüyor', 'Tur 1' in cc and 'Goblin 1' in cc, cc[:200])
+        check('oyuncu canavar HP sayısını görmüyor (durum modu)', '3/7' not in cc and ('Yaralı' in cc or 'Ağır yaralı' in cc), cc[:200])
+        g.click('[data-dm=next]'); g.wait_for_timeout(900)
+        g.click('[data-dmmode=exact]'); g.wait_for_timeout(1200)
+        a.wait_for_timeout(600)
+        check('DM tam HP modunu açınca oyuncu sayıyı görür', '3/7' in a.inner_text('#combatCard'))
+        check('üst panelde savaş etiketi', 'Savaş' in a.inner_text('#hstats'))
+        for _ in range(3): g.click('[data-dm=next]'); g.wait_for_timeout(150)
+        check('tur sayacı ilerler', 'Tur 2' in g.inner_text('#dmPanel'))
+        g.click('[data-dm=end]'); g.click('[data-m=cend][data-k=clear]'); g.wait_for_timeout(1200)
+        a.wait_for_timeout(600)
+        check('savaş bitince oyuncu kartı kapanır', a.inner_text('#combatCard').strip() == '')
+        g.click('[data-dmtab=party]'); g.wait_for_timeout(300)
+        no_overflow(g, 'DM paneli')
         g.fill('#nBody', 'Test notu'); g.click('[data-a=nadd]'); g.wait_for_timeout(800)
         a.click('nav button[data-v=party]'); a.wait_for_timeout(800)
         check('oyuncu notu görüyor', 'Test notu' in a.inner_text('#v-party'))
