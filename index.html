@@ -336,7 +336,8 @@ async function downloadBackup(){flush();const name='karakter-defteri-'+new Date(
 const tl=c=>c.classes.reduce((s,x)=>s+(+x.l||0),0);
 const lvOf=(c,k)=>{const x=c.classes.find(y=>y.c===k);return x?+x.l:0};
 const subOf=(c,k)=>{const x=c.classes.find(y=>y.c===k);return x?x.s:''};
-const score=(c,a)=>{let s=(+c.base[a]||0)+((RACES[c.race]||RACES.custom).asi[a]||0)+(+c.asi[a]||0);if(lvOf(c,'barbarian')>=20&&(a==='str'||a==='con'))return Math.min(24,s+4);return Math.min(30,s)};
+const score=(c,a)=>{let s=(+c.base[a]||0)+((RACES[c.race]||RACES.custom).asi[a]||0)+(+c.asi[a]||0);if(lvOf(c,'barbarian')>=20&&(a==='str'||a==='con'))s=Math.min(24,s+4);s=Math.min(30,s);
+ (c.inv||[]).forEach(i=>{if(!bonusOn(i))return;if(i.addAb&&+i.addAb[a]&&s<20)s=Math.min(20,s+(+i.addAb[a]))});(c.inv||[]).forEach(i=>{if(bonusOn(i)&&i.setAb&&+i.setAb[a]>s)s=+i.setAb[a]});return s};
 const mod=(c,a)=>Math.floor((score(c,a)-10)/2);
 const pb=c=>Math.ceil(tl(c)/4)+1;
 const className=c=>c.classes.map(x=>CL[x.c].n+' '+x.l+(x.s?' ('+subName(x)+')':'')).join(' / ');
@@ -346,17 +347,18 @@ const infBonus=c=>lvOf(c,'artificer')>=10?2:1;
 function itemInf(c,it){return c.infused.filter(x=>x.item===it.id).map(x=>INF.find(i=>i[0]===x.inf)).filter(Boolean)}
 function acCalc(c){const dm=mod(c,'dex');const ar=c.inv.find(i=>i.kind==='armor'&&i.eq);const sh=c.inv.some(i=>i.kind==='shield'&&i.eq);let ac;
  if(ar){const a=ARM.find(x=>x[0]===ar.ref);ac=a?a[2]+Math.min(dm,a[3]):10+dm}
- else{const cand=[10+dm];if(lvOf(c,'barbarian'))cand.push(10+dm+mod(c,'con'));if(lvOf(c,'monk')&&!sh)cand.push(10+dm+mod(c,'wis'));if(subOf(c,'sorcerer')==='draconic')cand.push(13+dm);if(c.mageArmor||hasChoice(c,'inv','Armor of Shadows'))cand.push(13+dm);ac=Math.max(...cand)}
- c.inv.filter(i=>i.eq).forEach(i=>{if(i.kind==='shield')ac+=2;ac+=(+i.acB||0);itemInf(c,i).forEach(f=>{if(f[3]==='ac')ac+=infBonus(c);if(f[3]==='ac1')ac+=1})});
+ else{const cand=[10+dm];if(lvOf(c,'barbarian'))cand.push(10+dm+mod(c,'con'));if(lvOf(c,'monk')&&!sh)cand.push(10+dm+mod(c,'wis'));if(subOf(c,'sorcerer')==='draconic')cand.push(13+dm);if(c.mageArmor||hasChoice(c,'inv','Armor of Shadows'))cand.push(13+dm);if(itemNamed(c,'Robe of the Archmagi'))cand.push(15+dm);ac=Math.max(...cand)}
+ c.inv.forEach(i=>{if(i.kind==='shield'&&i.eq)ac+=2;if(bonusOn(i))ac+=(+i.acB||0);if(i.eq)itemInf(c,i).forEach(f=>{if(f[3]==='ac')ac+=infBonus(c);if(f[3]==='ac1')ac+=1})});
+ if(!ar&&!sh&&itemNamed(c,'Bracers of Defense'))ac+=2;
  if(ar&&hasFS(c,'Defense'))ac+=1;
  return ac+(+c.misc.ac||0)}
-const spellAtkBonus=c=>{let b=0;c.inv.filter(i=>i.eq||i.att).forEach(i=>{b+=(+i.spB||0);itemInf(c,i).forEach(f=>{if(f[3]==='focus')b+=infBonus(c)})});return b};
+const spellAtkBonus=c=>{let b=0;c.inv.forEach(i=>{if(bonusOn(i))b+=(+i.spB||0);if(i.eq||i.att)itemInf(c,i).forEach(f=>{if(f[3]==='focus')b+=infBonus(c)})});return b};
 const attuneMax=c=>{const a=lvOf(c,'artificer');return a>=18?6:a>=14?5:a>=10?4:3};
 const infMax=c=>{const a=lvOf(c,'artificer');return(CL.artificer.infused[a-1]||0)+(subOf(c,'artificer')==='armorer'&&a>=9?2:0)};
 const jack=c=>lvOf(c,'bard')>=2;
 function skillVal(c,k,a){const p=c.skills[k]||0;let v=mod(c,a)+(p===2?2*pb(c):p===1?pb(c):0);if(!p&&jack(c))v+=Math.floor(pb(c)/2);if(!p&&subOf(c,'fighter')==='champion'&&lvOf(c,'fighter')>=7&&['str','dex','con'].includes(a))v+=Math.ceil(pb(c)/2);return v}
 const saveProf=c=>{const s=new Set(CL[c.classes[0].c].sv);if(lvOf(c,'monk')>=14)AB.forEach(a=>s.add(a));if(lvOf(c,'rogue')>=15)s.add('wis');return s};
-function saveVal(c,a){let v=mod(c,a)+(saveProf(c).has(a)?pb(c):0);if(lvOf(c,'artificer')>=20)v+=c.inv.filter(i=>i.att).length;return v+c.inv.filter(i=>i.eq||i.att).reduce((s,i)=>s+(+i.svB||0),0)}
+function saveVal(c,a){let v=mod(c,a)+(saveProf(c).has(a)?pb(c):0);if(lvOf(c,'artificer')>=20)v+=c.inv.filter(i=>i.att).length;return v+c.inv.filter(bonusOn).reduce((s,i)=>s+(+i.svB||0),0)}
 const initVal=c=>mod(c,'dex')+(+c.misc.init||0)+(jack(c)?Math.floor(pb(c)/2):0);
 function wpProf(c,w){if(w[1]==='firearm')return c.firearms;return c.classes.some((x,i)=>{const wp=CL[x.c].wp;return wp.includes(w[1])||wp.includes(w[0])})||(w[1]==='martial'&&(subOf(c,'artificer')==='battlesmith'||subOf(c,'bard')==='valor'))}
 const maDie=l=>l>=17?'1d10':l>=11?'1d8':l>=5?'1d6':'1d4';
@@ -371,6 +373,298 @@ function weaponStats(c,it){const w=WPN.find(x=>x[0]===it.ref)||[it.name,it.cat||
  const fsA=(w[5]&&hasFS(c,'Archery'))?2:0,fsD=(!w[5]&&!it.unarmed&&!/two-handed/i.test(w[4])&&hasFS(c,'Dueling'))?2:0;
  const atk=mod(c,a)+(prof?pb(c):0)+ib+fsA+(+it.atkB||0);const dmb=mod(c,a)+ib+fsD+(+it.dmgB||0);
  return{w,a,atk,dmg,dmb,props:w[4],prof}}
+/* ================= BÜYÜLÜ EŞYALAR (SRD 5.1) =================
+ [ad, tür, nadirlik, attunement(0/1/metin), açıklama, ek]
+ tür: W silah, A zırh, S kalkan, R yüzük, D rod, T staff, N wand, P iksir, C parşömen, M ammo, O wondrous
+ ek: ac (AC), sv (save), sp (büyü saldırısı), atk (silah saldırı+hasar), set {ab:değer}, add {ab:+n}, ch (charge), base ('W'|'A'|'S'|'M': temel eşya seçilir) */
+const MI=[
+['Adamantine Armor','A','U',0,'Giyerken sana gelen kritik vuruşlar normal isabet sayılır.',{base:'A'}],
+['Ammunition +1','M','U',0,'Bu mühimmatla yapılan saldırı ve hasara +1. Vurduktan sonra büyüsü biter.',{atk:1}],
+['Ammunition +2','M','R',0,'Saldırı ve hasara +2.',{atk:2}],
+['Ammunition +3','M','V',0,'Saldırı ve hasara +3.',{atk:3}],
+['Amulet of Health','O','R',1,'Constitution skorun 19 olur (zaten yüksekse etkisiz).',{set:{con:19}}],
+['Amulet of Proof against Detection and Location','O','U',1,'Kehanet büyüleriyle hedef alınamaz ve büyülü sensörlerle görülemezsin.'],
+['Amulet of the Planes','O','V',1,'Action ile DC 15 INT check: başarıda Plane Shift; başarısızlıkta rastgele bir düzleme gidersin.'],
+['Animated Shield','S','V',1,'Bonus action ile kalkan havada süzülüp seni korur; elin boş kalır, AC bonusunu almaya devam edersin.'],
+['Apparatus of the Crab','O','L',0,'Dev bir yengeç şeklinde dalış aracı; iki kişi binebilir, su altında hareket eder.'],
+['Armor +1','A','R',0,'Bu zırhı giyerken AC +1.',{ac:1,base:'A'}],
+['Armor +2','A','V',0,'Bu zırhı giyerken AC +2.',{ac:2,base:'A'}],
+['Armor +3','A','L',0,'Bu zırhı giyerken AC +3.',{ac:3,base:'A'}],
+['Armor of Invulnerability','A','L',1,'Büyüsüz hasara direnç. Action ile 10 dakika büyüsüz hasara bağışıklık (şafakta yenilenir).',{base:'A'}],
+['Armor of Resistance','A','R',1,'Seçilmiş bir hasar türüne direnç.',{base:'A'}],
+['Armor of Vulnerability','A','R',1,'Lanetli: bir fiziksel hasar türüne direnç, diğer ikisine zayıflık.',{base:'A'}],
+['Arrow-Catching Shield','S','R',1,'Menzilli saldırılara karşı ek AC +2 (genel AC’ye eklenmez). Reaksiyonla yakındaki birine yapılan menzilli saldırının hedefi ol.'],
+['Arrow of Slaying','M','V',0,'Belirli bir canlı türüne isabette Con DC 17 save; başarısızsa ek 6d10 piercing.'],
+['Bag of Beans','O','R',0,'Gömülen ya da suya atılan fasulyeler rastgele, beklenmedik etkiler yaratır.'],
+['Bag of Devouring','O','V',0,'Bag of Holding’e benzer ama aslında içine konanları yutan bir canavarın ağzı.'],
+['Bag of Holding','O','U',0,'İçi dışından büyük: 500 pound’a kadar, 64 fit küp. Delinirse içindekiler başka bir düzleme saçılır.'],
+['Bag of Tricks','O','U',0,'Action ile içinden rastgele bir hayvan çıkarıp fırlat; 3 kullanım, şafakta yenilenir.',{ch:3}],
+['Bead of Force','O','R',0,'Fırlatılınca patlar: 10 ft içine Dex DC 15, 5d4 force; içindekiler 1 dakika kürede hapsolur.'],
+['Belt of Dwarvenkind','O','R',1,'Con +2 (en fazla 20), Charisma check’lerine avantaj (dwarf’larla), darkvision 60 ft, zehre direnç.',{add:{con:2}}],
+['Belt of Hill Giant Strength','O','R',1,'Strength skorun 21 olur.',{set:{str:21}}],
+['Belt of Stone Giant Strength','O','V',1,'Strength skorun 23 olur.',{set:{str:23}}],
+['Belt of Frost Giant Strength','O','V',1,'Strength skorun 23 olur.',{set:{str:23}}],
+['Belt of Fire Giant Strength','O','V',1,'Strength skorun 25 olur.',{set:{str:25}}],
+['Belt of Cloud Giant Strength','O','L',1,'Strength skorun 27 olur.',{set:{str:27}}],
+['Belt of Storm Giant Strength','O','L',1,'Strength skorun 29 olur.',{set:{str:29}}],
+['Berserker Axe','W','R',1,'Saldırı ve hasara +1; seviye başına +1 maks HP. Lanetli: hasar alınca Wis save yoksa çılgına dönersin.',{atk:1,base:'W'}],
+['Boots of Elvenkind','O','U',0,'Ayak sesin çıkmaz; Dex (Stealth) check’lerine avantaj.'],
+['Boots of Levitation','O','R',1,'Action ile kendine istediğin kadar Levitate.'],
+['Boots of Speed','O','R',1,'Bonus action ile 10 dakika hız iki katı ve sana yapılan opportunity attack’lar dezavantajlı (uzun dinlenmede yenilenir).'],
+['Boots of Striding and Springing','O','U',1,'Yürüme hızın en az 30 ft; zıplama mesafen üç katı.'],
+['Boots of the Winterlands','O','U',1,'Soğuğa direnç, buzlu araziyi zorluk saymazsın, −50°F’ye dayanırsın.'],
+['Bowl of Commanding Water Elementals','O','R',0,'Suyla doldurulunca Conjure Elemental gibi bir su elementali çağırır; günde bir.'],
+['Bracers of Archery','O','U',1,'Longbow ve shortbow yeterliliği; bu yaylarla hasara +2.'],
+['Bracers of Defense','O','R',1,'Zırh ve kalkan kullanmazken AC +2 (otomatik eklenir).'],
+['Brazier of Commanding Fire Elementals','O','R',0,'Ateş yakılınca bir ateş elementali çağırır; günde bir.'],
+['Brooch of Shielding','O','U',1,'Force hasarına direnç; Magic Missile’den etkilenmezsin.'],
+['Broom of Flying','O','U',0,'Komutla uçan süpürge: 50 ft uçma hızı (ağır yükte 30 ft).'],
+['Candle of Invocation','O','V',1,'Bir inanca bağlı; yakılınca o inançtakilere avantaj ve yanında Gate açılabilir.'],
+['Cape of the Mountebank','O','R',0,'Action ile Dimension Door; günde bir.'],
+['Carpet of Flying','O','V',0,'Komutla uçan halı; boyutuna göre hız ve taşıma kapasitesi.'],
+['Censer of Controlling Air Elementals','O','R',0,'Tütsü yakılınca bir hava elementali çağırır; günde bir.'],
+['Chime of Opening','O','R',0,'Action ile 120 ft içindeki kilit, kapı ya da kapağı açar; 10 kullanım.',{ch:10}],
+['Circlet of Blasting','O','U',0,'Action ile Scorching Ray (+5 saldırı); günde bir.'],
+['Cloak of Arachnida','O','V',1,'Zehre direnç, tırmanma hızı, ağlara takılmazsın; günde bir Web (DC 13).'],
+['Cloak of Displacement','O','R',1,'Sana yapılan saldırılar dezavantajlı; hasar alınca o turun sonuna kadar etki durur.'],
+['Cloak of Elvenkind','O','U',1,'Kukuletası takılıyken seni görmek için Perception dezavantajlı, Stealth avantajlı.'],
+['Cloak of Protection','O','U',1,'AC ve tüm save’lere +1.',{ac:1,sv:1}],
+['Cloak of the Bat','O','R',1,'Stealth avantajı; loş ışık/karanlıkta uçma; günde bir yarasaya dönüşme.'],
+['Cloak of the Manta Ray','O','U',0,'Su altında nefes alırsın ve 60 ft yüzme hızın olur.'],
+['Crystal Ball','O','V',1,'Scrying’i DC 17 ile yaparsın. (Mind Reading, Telepathy, True Seeing türleri efsanevi.)'],
+['Cube of Force','O','R',1,'Charge harcayıp etrafında farklı geçirgenlikte bir güç kafesi oluştur; 36 charge.',{ch:36}],
+['Cubic Gate','O','L',0,'Altı yüzü altı düzleme bağlı; Gate ya da Plane Shift; 3 charge.',{ch:3}],
+['Dagger of Venom','W','R',0,'Saldırı ve hasara +1. Günde bir, vuruşta Con DC 15 save: başarısızsa 2d10 poison ve 1 dakika poisoned.',{atk:1,base:'W'}],
+['Dancing Sword','W','V',1,'Bonus action ile kılıcı havaya at; 30 ft içinde senin yerine 4 kez saldırır.',{base:'W'}],
+['Decanter of Endless Water','O','U',0,'Komutla su akıtır: yavaş, fıskiye ya da tazyikli (Str DC 13 ile düşürür).'],
+['Deck of Illusions','O','U',0,'Kart çekip fırlatınca bir yaratığın illüzyonu belirir.'],
+['Deck of Many Things','O','L',0,'Kart çekmek çok güçlü ve tehlikeli rastgele etkiler doğurur.'],
+['Defender','W','L',1,'Saldırı ve hasara +3; her turda bu bonusun bir kısmını AC’ye aktarabilirsin.',{atk:3,base:'W'}],
+['Demon Armor','A','V',1,'AC +1, pençelerle 1d8 slashing silahsız vuruş, Abyssal dili. Lanetli: çıkaramazsın.',{ac:1,base:'A'}],
+['Dimensional Shackles','O','R',0,'Takılan canlı ışınlanamaz ve düzlem değiştiremez.'],
+['Dragon Scale Mail','A','V',1,'AC +1, ejderha nefesine karşı save avantajı, ejderin türüne göre bir hasara direnç.',{ac:1,base:'A'}],
+['Dragon Slayer','W','R',0,'Saldırı ve hasara +1; ejderlere ek 3d6 hasar.',{atk:1,base:'W'}],
+['Dust of Disappearance','O','U',0,'Serpilince 10 ft içindekiler 2d4 dakika görünmez olur.'],
+['Dust of Dryness','O','U',0,'Suyu emip bir hapa dönüştürür; su elementallerine 10d6 hasar.'],
+['Dust of Sneezing and Choking','O','U',0,'Görünüşte Dust of Disappearance; serpenler ve 30 ft içindekiler Con DC 15 yoksa nefessiz kalır.'],
+['Dwarven Plate','A','V',0,'AC +2; seni itecek ya da yere düşürecek etkilere karşı 10 ft’e kadar direnebilirsin.',{ac:2,base:'A'}],
+['Dwarven Thrower','W','V','dwarf',  'Warhammer: saldırı ve hasara +3; fırlatılır (20/60), geri döner, devlere ek hasar.',{atk:3,base:'W'}],
+['Efficient Quiver','O','U',0,'Üç bölmesinde 60 ok, 18 cirit, 6 uzun nesne taşır; ağırlığı değişmez.'],
+['Efreeti Bottle','O','V',0,'Açılınca bir efreeti çıkar; davranışı rastgele (hizmet, saldırı ya da dilek).'],
+['Elemental Gem','O','U',0,'Kırılınca türüne göre bir elemental çağırır.'],
+['Elven Chain','A','R',0,'Chain shirt: AC +1; yeterli olmasan da giyebilirsin.',{ac:1,base:'A'}],
+['Eversmoking Bottle','O','U',0,'Açılınca etrafa yoğun duman yayar (heavily obscured).'],
+['Eyes of Charming','O','U',1,'Charm Person (DC 13); 3 charge, şafakta yenilenir.',{ch:3}],
+['Eyes of Minute Seeing','O','U',0,'1 ft içindeki ayrıntıları çok iyi görürsün; Investigation avantajı.'],
+['Eyes of the Eagle','O','U',1,'Göre dayalı Perception check’lerine avantaj; uzağı net görürsün.'],
+['Feather Token','O','R',0,'Tek kullanımlık: türüne göre çapa, kuş, yelpaze, tekne, ağaç ya da kamçı.'],
+['Figurine of Wondrous Power','O','R',0,'Fırlatılınca canlı bir hayvana dönüşen heykelcik (türüne göre nadirlik ve süre).'],
+['Flame Tongue','W','R',1,'Bonus action ile alevlenir: ek 2d6 ateş hasarı, ışık saçar.',{base:'W'}],
+['Folding Boat','O','R',0,'Komutla küçük bir sandala ya da 24 ft’lik bir tekneye dönüşen kutu.'],
+['Frost Brand','W','V',1,'Ek 1d6 soğuk hasar; ateşe direnç; soğukta ışık saçar, alevleri söndürür.',{base:'W'}],
+['Gauntlets of Ogre Power','O','U',1,'Strength skorun 19 olur.',{set:{str:19}}],
+['Gem of Brightness','O','U',0,'Işık, ışın (kör etme) ya da ışık patlaması; 50 charge.',{ch:50}],
+['Gem of Seeing','O','R',1,'Action ile 10 dakika True Seeing (120 ft); 3 charge.',{ch:3}],
+['Giant Slayer','W','R',0,'Saldırı ve hasara +1; devlere ek 2d6 ve Str DC 15 yoksa yere düşer.',{atk:1,base:'W'}],
+['Glamoured Studded Leather','A','R',0,'AC +1; bonus action ile normal giysi görünümüne bürünür.',{ac:1}],
+['Gloves of Missile Snaring','O','U',1,'Reaksiyonla sana isabet eden menzilli silah hasarını 1d10 + DEX azalt.'],
+['Gloves of Swimming and Climbing','O','U',1,'Tırmanma ve yüzme hızı; Athletics (tırmanma/yüzme) +5.'],
+['Goggles of Night','O','U',0,'60 ft darkvision (zaten varsa +60 ft).'],
+['Hammer of Thunderbolts','W','L',1,'Maul: saldırı ve hasara +1; Belt ve Gauntlets ile STR +4 ve gök gürültüsü güçleri.',{atk:1,base:'W'}],
+['Handy Haversack','O','R',0,'İçi dışından büyük sırt çantası; istediğin eşya hep en üstte.'],
+['Hat of Disguise','O','U',1,'Disguise Self’i istediğin kadar yap.'],
+['Headband of Intellect','O','U',1,'Intelligence skorun 19 olur.',{set:{int:19}}],
+['Helm of Brilliance','O','V',1,'Mücevherleriyle Daylight, Fireball, Prismatic Spray, Wall of Fire; ateşe direnç.'],
+['Helm of Comprehending Languages','O','U',0,'Comprehend Languages istediğin kadar.'],
+['Helm of Telepathy','O','U',1,'Detect Thoughts (DC 13) ve günde bir Suggestion.'],
+['Helm of Teleportation','O','R',1,'Teleport; 3 charge, şafakta 1d3 yenilenir.',{ch:3}],
+['Holy Avenger','W','L','paladin','Saldırı ve hasara +3; fiend ve undead’e ek 2d10 radiant; 10 ft auranda büyü save’lerine avantaj.',{atk:3,base:'W'}],
+['Horn of Blasting','O','R',0,'Action ile 30 ft koni, Con DC 15: 5d6 thunder ve sağırlık. Kırılma riski var.'],
+['Horn of Valhalla','O','R',0,'Üflenince savaşçı ruhlar (berserker) çağırır; türüne göre sayı.'],
+['Horseshoes of a Zephyr','O','V',0,'Takan at yerden yüzeye değmeden koşar, iz bırakmaz, yorulmaz.'],
+['Horseshoes of Speed','O','R',0,'Takan hayvanın hızı +30 ft.'],
+['Immovable Rod','D','U',0,'Düğmeye basınca bulunduğu yerde sabitlenir; 8.000 pound taşır.'],
+['Instant Fortress','O','R',0,'Komutla 20 ft × 30 ft’lik taş bir kuleye dönüşen küp.'],
+['Ioun Stone (Absorption)','O','V',1,'Reaksiyonla 4. seviye ve altı büyüleri emer (toplam 20 seviye).'],
+['Ioun Stone (Agility)','O','V',1,'Dexterity +2 (en fazla 20).',{add:{dex:2}}],
+['Ioun Stone (Awareness)','O','R',1,'Uyanıkken surprised olmazsın.'],
+['Ioun Stone (Fortitude)','O','V',1,'Constitution +2 (en fazla 20).',{add:{con:2}}],
+['Ioun Stone (Insight)','O','V',1,'Wisdom +2 (en fazla 20).',{add:{wis:2}}],
+['Ioun Stone (Intellect)','O','V',1,'Intelligence +2 (en fazla 20).',{add:{int:2}}],
+['Ioun Stone (Leadership)','O','V',1,'Charisma +2 (en fazla 20).',{add:{cha:2}}],
+['Ioun Stone (Mastery)','O','L',1,'Proficiency bonusun +1 (✎ ile save/saldırıya elle ekle).'],
+['Ioun Stone (Protection)','O','R',1,'AC +1.',{ac:1}],
+['Ioun Stone (Regeneration)','O','L',1,'Her saat 15 HP iyileşirsin.'],
+['Ioun Stone (Reserve)','O','R',1,'İçine 3 seviyeye kadar büyü depolar.'],
+['Ioun Stone (Strength)','O','V',1,'Strength +2 (en fazla 20).',{add:{str:2}}],
+['Ioun Stone (Sustenance)','O','R',1,'Yemek ve içmeye ihtiyacın kalmaz.'],
+['Iron Bands of Binding','O','R',0,'Fırlatılınca hedefi bağlar (Str DC 20 ile kurtulur); günde bir.'],
+['Iron Flask','O','L',0,'Başka düzlemden bir yaratığı içine hapseder ve sonra salıverir.'],
+['Javelin of Lightning','W','U',0,'Fırlatılınca 120 ft’lik yıldırıma dönüşür: Dex DC 13, 4d6 lightning; şafakta yenilenir.',{base:'W'}],
+['Lantern of Revealing','O','U',0,'Işığında görünmez canlı ve nesneler görünür olur.'],
+['Luck Blade','W','L',1,'Saldırı ve hasara +1, save’lere +1; günde bir zarı yeniden at; 1d4−1 dilek (Wish).',{atk:1,sv:1,base:'W'}],
+['Mace of Disruption','W','R',1,'Fiend ve undead’e ek 2d6 radiant; 25 HP altındakiler Wis DC 15 yoksa yok olur.',{base:'W'}],
+['Mace of Smiting','W','R',0,'Saldırı ve hasara +1 (construct’lara +3); kritikte ek 2d6 ya da 4d6.',{atk:1,base:'W'}],
+['Mace of Terror','W','R',1,'Action ile 30 ft içindekiler Wis DC 15 yoksa korkar; 3 charge.',{ch:3,base:'W'}],
+['Mantle of Spell Resistance','O','R',1,'Büyülere karşı save’lerde avantaj.'],
+['Manual of Bodily Health','O','V',0,'Okununca Constitution +2 ve maksimumu 22 (kalıcı: Ek ASI alanına ekle).'],
+['Manual of Gainful Exercise','O','V',0,'Okununca Strength +2 ve maksimumu 22 (kalıcı: Ek ASI alanına ekle).'],
+['Manual of Golems','O','V',0,'Belirli bir golem yapmayı öğretir.'],
+['Manual of Quickness of Action','O','V',0,'Okununca Dexterity +2 ve maksimumu 22 (kalıcı: Ek ASI alanına ekle).'],
+['Marvelous Pigments','O','V',0,'Boyanınca gerçeğe dönüşen nesneler ve yapılar.'],
+['Medallion of Thoughts','O','U',1,'Detect Thoughts (DC 13); 3 charge.',{ch:3}],
+['Mirror of Life Trapping','O','V',0,'Bakan canlılar Cha DC 15 yoksa aynanın içine hapsolur.'],
+['Mithral Armor','A','U',0,'Orta veya ağır zırhın Str gereksinimi ve Stealth dezavantajı yok.',{base:'A'}],
+['Necklace of Adaptation','O','U',1,'Her ortamda nefes alırsın; zehirli gaz ve dumanlara karşı save avantajı.'],
+['Necklace of Fireballs','O','R',0,'Boncukları koparıp fırlat: her biri Fireball (DC 15).'],
+['Necklace of Prayer Beads','O','R','cleric/druid/paladin','Boncuklarla Bless, Cure Wounds, Lesser Restoration gibi büyüler.'],
+['Nine Lives Stealer','W','V',1,'Saldırı ve hasara +2; kritikte 100 HP altındaki hedef Con DC 15 yoksa ölür (1d8+1 kullanım).',{atk:2,base:'W'}],
+['Oathbow','W','V',1,'Yeminli düşmanına karşı avantaj ve ek 3d6 piercing.',{base:'W'}],
+['Oil of Etherealness','P','R',0,'Sürülünce 1 saat Etherealness etkisi.'],
+['Oil of Sharpness','P','V',0,'Kesici/delici silah ya da mühimmat 1 saat +3 olur.'],
+['Oil of Slipperiness','P','U',0,'8 saat Freedom of Movement; yere dökülürse Grease etkisi.'],
+['Pearl of Power','O','U','büyücü','Action ile 3. seviye ve altı bir harcanmış slotu geri kazan; günde bir.'],
+['Periapt of Health','O','U',0,'Hastalıklara bağışıklık.'],
+['Periapt of Proof against Poison','O','R',0,'Zehre ve zehir hasarına bağışıklık.'],
+['Periapt of Wound Closure','O','U',1,'Ölüm save’lerinde otomatik stabil; hit die ile iyileşme iki katı.'],
+['Philter of Love','P','U',0,'İçen, gördüğü ilk canlıya 1 saat âşık olur (charmed).'],
+['Pipes of Haunting','O','U',0,'Çalınca 30 ft içindekiler Wis DC 15 yoksa korkar; 3 charge.',{ch:3}],
+['Pipes of the Sewers','O','U',1,'Fare sürülerini çağırır ve yönetir; 3 charge.',{ch:3}],
+['Plate Armor of Etherealness','A','L',1,'Plate; komutla Etherealness (günde bir).',{base:'A'}],
+['Portable Hole','O','R',0,'Yere serilince 6 ft derinliğinde boyutlar arası bir delik.'],
+['Potion of Animal Friendship','P','U',0,'1 saat Animal Friendship (DC 13).'],
+['Potion of Clairvoyance','P','R',0,'Clairvoyance etkisi.'],
+['Potion of Climbing','P','C',0,'1 saat tırmanma hızı ve Athletics (tırmanma) avantajı.'],
+['Potion of Diminution','P','R',0,'1d4 saat Enlarge/Reduce (küçülme).'],
+['Potion of Flying','P','V',0,'1 saat 60 ft uçma hızı.'],
+['Potion of Gaseous Form','P','R',0,'1 saat Gaseous Form.'],
+['Potion of Giant Strength','P','U',0,'1 saat Strength skoru 21–29 (dev türüne göre).'],
+['Potion of Growth','P','U',0,'1d4 saat Enlarge/Reduce (büyüme).'],
+['Potion of Healing','P','C',0,'İçince 2d4 + 2 HP iyileşirsin.'],
+['Potion of Greater Healing','P','U',0,'İçince 4d4 + 4 HP iyileşirsin.'],
+['Potion of Superior Healing','P','R',0,'İçince 8d4 + 8 HP iyileşirsin.'],
+['Potion of Supreme Healing','P','V',0,'İçince 10d4 + 20 HP iyileşirsin.'],
+['Potion of Heroism','P','R',0,'1 saat 10 geçici HP ve Bless etkisi.'],
+['Potion of Invisibility','P','V',0,'1 saat görünmezlik (saldırı ya da büyüyle biter).'],
+['Potion of Mind Reading','P','R',0,'Detect Thoughts (DC 13).'],
+['Potion of Poison','P','U',0,'Görünüşte iyileştirme iksiri; içen 3d6 poison ve poisoned.'],
+['Potion of Resistance','P','U',0,'1 saat bir hasar türüne direnç.'],
+['Potion of Speed','P','V',0,'1 dakika Haste etkisi (concentration yok).'],
+['Potion of Water Breathing','P','U',0,'1 saat su altında nefes.'],
+['Restorative Ointment','O','U',0,'Bir avuç: 2d8 + 2 iyileştirme ve zehir/hastalık tedavisi; 1d4+1 doz.'],
+['Ring of Animal Influence','R','R',0,'Animal Friendship, Fear (hayvanlar), Speak with Animals; 3 charge.',{ch:3}],
+['Ring of Djinni Summoning','R','L',1,'Günde bir djinni çağırırsın.'],
+['Ring of Elemental Command','R','L',1,'Bir elementin yaratıkları üzerinde güç ve o elemente ait büyüler.'],
+['Ring of Evasion','R','R',1,'Reaksiyonla başarısız Dex save’i başarıya çevir; 3 charge.',{ch:3}],
+['Ring of Feather Falling','R','R',1,'Düşerken Feather Fall etkisi.'],
+['Ring of Free Action','R','R',1,'Zorlu arazi seni yavaşlatmaz; büyüyle yavaşlatılamaz, paralyze ya da restrain edilemezsin.'],
+['Ring of Invisibility','R','L',1,'Action ile görünmez ol (saldırı ya da büyüyle biter).'],
+['Ring of Jumping','R','U',1,'Bonus action ile Jump.'],
+['Ring of Mind Shielding','R','U',1,'Düşüncelerin okunamaz; yalanını büyü ortaya çıkaramaz.'],
+['Ring of Protection','R','R',1,'AC ve tüm save’lere +1.',{ac:1,sv:1}],
+['Ring of Regeneration','R','V',1,'Her 10 dakikada 1d6 HP iyileşirsin; kopan uzuvlar yeniden çıkar.'],
+['Ring of Resistance','R','R',1,'Taşına göre bir hasar türüne direnç.'],
+['Ring of Shooting Stars','R','V',1,'Karanlıkta Dancing Lights, Light, Faerie Fire, yıldırım topları ve kayan yıldızlar; 6 charge.',{ch:6}],
+['Ring of Spell Storing','R','R',1,'İçinde 5 seviyeye kadar büyü depolar.'],
+['Ring of Spell Turning','R','L',1,'Büyü save’lerine avantaj; 7. seviye ve altı tek hedefli büyüleri yansıtabilirsin.'],
+['Ring of Swimming','R','U',0,'40 ft yüzme hızı.'],
+['Ring of Telekinesis','R','V',1,'Telekinesis’i istediğin kadar (sadece nesneler).'],
+['Ring of the Ram','R','R',1,'Action ile koç başı (2d10 force, itme) ya da nesne kırma; 3 charge.',{ch:3}],
+['Ring of Three Wishes','R','L',0,'3 kez Wish.',{ch:3}],
+['Ring of Warmth','R','U',1,'Soğuğa direnç, −50°F’ye dayanıklılık.'],
+['Ring of Water Walking','R','U',0,'Su ve sıvı yüzeylerde yürürsün.'],
+['Ring of X-ray Vision','R','R',1,'Action ile 1 dakika 30 ft içinde katı maddelerin içini görürsün.'],
+['Robe of Eyes','O','R',1,'Her yönü görürsün, darkvision 120 ft, görünmez ve etherealleri görürsün; Perception avantajı.'],
+['Robe of Scintillating Colors','O','V',1,'Action ile parıltılar: görenler Wis save yoksa stunned; sana saldırılar dezavantajlı.',{ch:3}],
+['Robe of Stars','O','V',1,'Save’lere +1; yıldızları koparıp Magic Missile (5. sv); Astral Plane’e geçiş.',{sv:1}],
+['Robe of the Archmagi','O','L','sorcerer/warlock/wizard','Zırhsız AC 15 + DEX (otomatik); büyü save’lerine avantaj; büyü DC ve saldırısına +2.',{sp:2}],
+['Robe of Useful Items','O','U',0,'Üzerindeki yamaları koparınca gerçek eşyalara dönüşür.'],
+['Rod of Absorption','D','V',1,'Reaksiyonla seni hedef alan büyüyü emer ve enerjisini kendi büyülerine aktarırsın.'],
+['Rod of Alertness','D','V',1,'İnisiyatife avantaj; çeşitli algılama büyüleri; koruyucu aura.'],
+['Rod of Lordly Might','D','L',1,'Silah (+3 mace) ve araç olarak altı biçime dönüşür; büyülü vuruş etkileri.',{atk:3}],
+['Rod of Rulership','D','R',1,'Action ile 120 ft içindekiler Wis DC 15 yoksa 8 saat charm olur; günde bir.'],
+['Rod of Security','D','V',0,'Seni ve 199 kişiyi güvenli bir yarı-düzleme taşır.'],
+['Rope of Climbing','O','U',0,'60 ft ip; komutla hareket eder, düğüm atar, bağlanır.'],
+['Rope of Entanglement','O','R',0,'Fırlatılınca hedefi sarar (restrained); kurtulmak DC 15.'],
+['Scarab of Protection','O','L',1,'Büyü save’lerine avantaj; 12 charge ile necromancy ve undead etkilerinden korur.',{ch:12}],
+['Scimitar of Speed','W','V',1,'Saldırı ve hasara +2; her turda bonus action ile bir saldırı.',{atk:2,base:'W'}],
+['Shield +1','S','U',0,'Normal kalkan bonusuna ek AC +1.',{ac:1}],
+['Shield +2','S','R',0,'Normal kalkan bonusuna ek AC +2.',{ac:2}],
+['Shield +3','S','V',0,'Normal kalkan bonusuna ek AC +3.',{ac:3}],
+['Shield of Missile Attraction','S','R',1,'Menzilli hasara direnç. Lanetli: yakındaki menzilli saldırılar sana yönelir.'],
+['Slippers of Spider Climbing','O','U',1,'Ellerin serbest, duvar ve tavanlarda yürürsün.'],
+['Sovereign Glue','O','L',0,'Her şeyi kalıcı olarak yapıştırır; sadece Universal Solvent çözer.'],
+['Spell Scroll','C','U',0,'Yazılı büyüyü bir kez yap; listende yoksa ya da seviyesi yüksekse check gerekebilir.'],
+['Spellguard Shield','S','V',1,'Büyü ve büyülü etkilere karşı save avantajı; büyü saldırıları sana dezavantajlı.'],
+['Sphere of Annihilation','O','L',0,'Dokunduğu her şeyi yok eden siyah küre; zihinle yönlendirilebilir.'],
+['Staff of Charming','T','R','bard/cleric/druid/sorcerer/warlock/wizard','Charm Person, Command, Comprehend Languages; charm yansıtma; 10 charge.',{ch:10}],
+['Staff of Fire','T','V','druid/sorcerer/warlock/wizard','Ateşe direnç; Burning Hands, Fireball, Wall of Fire; 10 charge.',{ch:10}],
+['Staff of Frost','T','V','druid/sorcerer/warlock/wizard','Soğuğa direnç; Cone of Cold, Fog Cloud, Ice Storm, Wall of Ice; 10 charge.',{ch:10}],
+['Staff of Healing','T','R','bard/cleric/druid','Cure Wounds, Lesser Restoration, Mass Cure Wounds; 10 charge.',{ch:10}],
+['Staff of Power','T','V','sorcerer/warlock/wizard','Saldırı/hasar +2; AC, save ve büyü saldırısına +2; çeşitli büyüler; 20 charge.',{ac:2,sv:2,sp:2,ch:20}],
+['Staff of Striking','T','V',1,'Saldırı ve hasara +3; vuruşta charge harcayıp ek force hasarı; 10 charge.',{atk:3,ch:10}],
+['Staff of Swarming Insects','T','R','bard/cleric/druid/sorcerer/warlock/wizard','Böcek sürüsü bulutu, Giant Insect, Insect Plague; 10 charge.',{ch:10}],
+['Staff of the Magi','T','L','sorcerer/warlock/wizard','Saldırı/hasar +2, büyü saldırısı +2, büyü save avantajı, büyü emme; birçok büyü; 50 charge.',{sp:2,ch:50}],
+['Staff of the Python','T','U','cleric/druid/warlock','Action ile dev yılana dönüşür ve senin için savaşır.'],
+['Staff of the Woodlands','T','R','druid','Büyü saldırısı +2; hayvan ve bitki büyüleri; ağaca dönüşme; 10 charge.',{sp:2,ch:10}],
+['Staff of Thunder and Lightning','T','V',1,'+2 silah; yıldırım, gök gürültüsü ve fırtına etkileri; her biri günde bir.',{atk:2}],
+['Staff of Withering','T','R','cleric/druid/warlock','Vuruşta 1 charge: ek 2d10 necrotic; 3 charge.',{ch:3}],
+['Stone of Controlling Earth Elementals','O','R',0,'Yere değdirilince bir toprak elementali çağırır; günde bir.'],
+['Stone of Good Luck (Luckstone)','O','U',1,'Ability check ve save’lere +1.',{sv:1}],
+['Sun Blade','W','R',1,'Işıktan bıçaklı longsword: saldırı ve hasara +2, radiant; undead’e ek 1d8.',{atk:2,base:'W'}],
+['Sword of Life Stealing','W','R',1,'Kritikte, construct ya da undead değilse ek 3d6 necrotic ve sen o kadar geçici HP alırsın.',{base:'W'}],
+['Sword of Sharpness','W','V',1,'Nesnelere maksimum hasar; doğal 20’de ek 4d6 ve uzuv koparma şansı.',{base:'W'}],
+['Sword of Wounding','W','R',1,'Verdiği hasar sadece dinlenmeyle iyileşir; vuruşta kanatan yara (Con DC 15).',{base:'W'}],
+['Talisman of Pure Good','O','L',1,'Kötü yaratıkları yok edebilir; iyi bir rahip için büyü odağı (+2).',{sp:2}],
+['Talisman of the Sphere','O','L',1,'Sphere of Annihilation’ı kontrol etmeye yardım eder.'],
+['Talisman of Ultimate Evil','O','L',1,'İyi yaratıkları yok edebilir; kötü bir rahip için büyü odağı (+2).',{sp:2}],
+['Tome of Clear Thought','O','V',0,'Okununca Intelligence +2 ve maksimumu 22 (kalıcı: Ek ASI alanına ekle).'],
+['Tome of Leadership and Influence','O','V',0,'Okununca Charisma +2 ve maksimumu 22 (kalıcı: Ek ASI alanına ekle).'],
+['Tome of Understanding','O','V',0,'Okununca Wisdom +2 ve maksimumu 22 (kalıcı: Ek ASI alanına ekle).'],
+['Trident of Fish Command','W','U',1,'Dominate Beast (sadece yüzen hayvanlar); 3 charge.',{ch:3,base:'W'}],
+['Universal Solvent','O','L',0,'Her türlü yapıştırıcıyı çözer.'],
+['Vicious Weapon','W','R',0,'Doğal 20’de ek 2d6 hasar.',{base:'W'}],
+['Vorpal Sword','W','L',1,'Saldırı ve hasara +3; doğal 20’de hedefin kafasını keser.',{atk:3,base:'W'}],
+['Wand of Binding','N','R','büyücü','Hold Monster, Hold Person; kaçma/serbest kalma save avantajı; 7 charge.',{ch:7}],
+['Wand of Enemy Detection','N','R',1,'60 ft içindeki düşmanların yönünü gösterir; 7 charge.',{ch:7}],
+['Wand of Fear','N','R',1,'Command (kaç) ya da korku konisi (Wis DC 15); 7 charge.',{ch:7}],
+['Wand of Fireballs','N','R','büyücü','Fireball (DC 15), ek charge ile daha güçlü; 7 charge.',{ch:7}],
+['Wand of Lightning Bolts','N','R','büyücü','Lightning Bolt (DC 15); 7 charge.',{ch:7}],
+['Wand of Magic Detection','N','U',0,'Detect Magic; 3 charge.',{ch:3}],
+['Wand of Magic Missiles','N','U',0,'Magic Missile, ek charge ile daha yüksek seviye; 7 charge.',{ch:7}],
+['Wand of Paralysis','N','R','büyücü','Felç ışını (Con DC 15); 7 charge.',{ch:7}],
+['Wand of Polymorph','N','V','büyücü','Polymorph (DC 15); 7 charge.',{ch:7}],
+['Wand of Secrets','N','U',0,'30 ft içindeki gizli kapı ve tuzakların yerini gösterir; 3 charge.',{ch:3}],
+['Wand of the War Mage +1','N','U','büyücü','Büyü saldırılarına +1, half cover’ı yok sayar.',{sp:1}],
+['Wand of the War Mage +2','N','R','büyücü','Büyü saldırılarına +2, half cover’ı yok sayar.',{sp:2}],
+['Wand of the War Mage +3','N','V','büyücü','Büyü saldırılarına +3, half cover’ı yok sayar.',{sp:3}],
+['Wand of Web','N','U','büyücü','Web (DC 15); 7 charge.',{ch:7}],
+['Wand of Wonder','N','R','büyücü','Rastgele bir büyü etkisi (d100 tablosu); 7 charge.',{ch:7}],
+['Weapon +1','W','U',0,'Saldırı ve hasara +1.',{atk:1,base:'W'}],
+['Weapon +2','W','R',0,'Saldırı ve hasara +2.',{atk:2,base:'W'}],
+['Weapon +3','W','V',0,'Saldırı ve hasara +3.',{atk:3,base:'W'}],
+['Well of Many Worlds','O','L',0,'Yere serilince başka bir düzleme açılan iki yönlü bir portal.'],
+['Wings of Flying','O','R',1,'Action ile 1 saat 60 ft uçma hızı; sonrasında 1d12 saat kullanılamaz.']
+];
+const MI_TYPE={W:'Silah',A:'Zırh',S:'Kalkan',R:'Yüzük',D:'Rod',T:'Staff',N:'Wand',P:'İksir',C:'Parşömen',M:'Mühimmat',O:'Wondrous'};
+const MI_RAR={C:'Common',U:'Uncommon',R:'Rare',V:'Very Rare',L:'Legendary',A:'Artifact'};
+/* --- büyülü eşya etkileri --- */
+const bonusOn=it=>!!it&&(['armor','shield','weapon'].includes(it.kind)?!!it.eq:true)&&(it.reqAtt?!!it.att:!!(it.eq||it.att));
+const itemNamed=(c,n)=>c.inv.some(i=>bonusOn(i)&&(i.mi===n||i.name===n));
+let miQ='',miR='',miT='';
+function miModal(){openM('<h2>Büyülü eşyalar</h2><p class="mute">SRD 5.1 kataloğu (DMG’deki eşyaların çoğu) · '+MI.length+' eşya. Etkiler kısa özet; tam metin için kitaba bak.</p><input id="miQ" placeholder="Ara: ör. cloak, ring, +1, healing" value="'+esc(miQ)+'" autocapitalize="none">'+
+ '<div class="row" style="margin-top:6px">'+[['','Tümü']].concat(Object.entries(MI_RAR).filter(([k])=>k!=='A')).map(([k,v])=>'<button class="chip'+(miR===k?' sel':'')+'" data-mir="'+k+'">'+v+'</button>').join('')+'</div>'+
+ '<div class="row">'+[['','Her tür']].concat(Object.entries(MI_TYPE)).map(([k,v])=>'<button class="chip'+(miT===k?' sel':'')+'" data-mit="'+k+'">'+v+'</button>').join('')+'</div><div id="miList" style="margin-top:6px"></div><button class="btn" data-m="close" style="margin-top:10px">Kapat</button>');miRender()}
+function miRender(){const el=$('#miList');if(!el)return;const q=miQ.trim().toLowerCase();const l=MI.map((m,i)=>[m,i]).filter(([m])=>(!q||m[0].toLowerCase().includes(q)||m[4].toLowerCase().includes(q))&&(!miR||m[2]===miR)&&(!miT||m[1]===miT));
+ el.innerHTML=(l.length?l.slice(0,80).map(([m,i])=>'<div class="li" style="align-items:flex-start"><span class="n"><b>'+esc(m[0])+'</b><span class="tag">'+MI_RAR[m[2]]+'</span>'+(m[3]?'<span class="tag t">attunement'+(typeof m[3]==='string'?': '+esc(m[3]):'')+'</span>':'')+'<br><span class="mute">'+MI_TYPE[m[1]]+' · '+esc(m[4])+'</span></span><button class="btn sm p" data-mi="'+i+'">Ekle</button></div>').join(''):'<p class="mute">Sonuç yok.</p>')+(l.length>80?'<p class="mute">'+l.length+' sonuçtan ilk 80’i; aramayı daralt.</p>':'')}
+function miBaseModal(i){const m=MI[i],x=m[5]||{};const opts=x.base==='A'?ARM.map(a=>a[0]):WPN.filter(w=>w[1]!=='firearm'||x.atk).map(w=>w[0]);
+ openM('<h2>'+esc(m[0])+'</h2><p class="mute">Hangi '+(x.base==='A'?'zırh':'silah')+' üzerinde?</p><select id="miBase">'+opts.map(o=>'<option>'+esc(o)+'</option>').join('')+'</select><div class="row" style="margin-top:12px"><button class="btn p" data-m="miadd" data-i="'+i+'">Ekle</button><button class="btn" data-m="mimore">Geri</button></div>')}
+function miAdd(i,base){const c=cur,m=MI[i],x=m[5]||{};const kind=m[1]==='W'?'weapon':m[1]==='A'?'armor':m[1]==='S'?'shield':'magic';
+ let name=m[0];if(base){const pm=m[0].match(/^(Weapon|Armor) (\+\d)$/);name=pm?base+' '+pm[2]:m[0]+' ('+base+')'}
+ const it={id:uidGen(),kind,name,mi:m[0],ref:base||(kind==='shield'?'Shield':undefined),qty:1,src:'SRD · '+MI_RAR[m[2]],desc:m[4],reqAtt:m[3]?1:0,acB:x.ac||0,svB:x.sv||0,spB:x.sp||0,atkB:x.atk||0,dmgB:x.atk||0,magic:true,eq:kind==='magic'||kind==='weapon'};
+ if(x.set)it.setAb=x.set;if(x.add)it.addAb=x.add;if(x.ch){it.chMax=x.ch;it.chUsed=0}if(m[1]==='T'&&x.atk){it.kind='weapon';it.ref='Quarterstaff';it.eq=true}
+ if(m[1]==='M'){it.kind='gear';it.qty=20}if(m[1]==='P'||m[1]==='C'){it.kind='gear'}
+ c.inv.push(it);dirty();if($('#v-gear').classList.contains('on'))renderGear();show('Envantere eklendi','✓',name+(it.reqAtt?' · “A” ile attune ol':''))}
 /* ================= SINIF SEÇİMLERİ ================= */
 const FS={Archery:'Menzilli silah saldırılarına +2 (otomatik eklenir).',Defense:'Zırh giyerken AC +1 (otomatik eklenir).',Dueling:'Tek elde yakın dövüş silahı tutarken hasara +2 (iki elli olmayan yakın dövüş silahlarına otomatik eklenir).','Great Weapon Fighting':'İki elli ya da versatile silahla iki elle vururken hasar zarında 1 veya 2 gelirse yeniden at.',Protection:'Kalkan tutarken, 5 ft içindeki bir dosta yapılan saldırıya reaksiyonla dezavantaj ver.','Two-Weapon Fighting':'İkinci silahla yaptığın bonus saldırının hasarına yetenek modunu ekle.'};
 const fsOpts=k=>k.map(n=>[n,FS[n]]);
@@ -530,8 +824,8 @@ function renderGear(){const c=cur;const att=c.inv.filter(i=>i.att).length;
  const ws=[{id:'_unarmed',kind:'weapon',name:'Unarmed Strike',unarmed:true}].concat(c.inv.filter(i=>i.kind==='weapon'));
  h+=ws.map(it=>{const s=it.unarmed?unarmed(c):weaponStats(c,it);return'<div class="li"><span class="n"><b>'+esc(it.name)+'</b><br><span class="mute">'+esc(s.props)+' · '+ABN[s.a]+(s.prof?'':' · yeterlilik yok')+'</span></span><button class="btn sm" data-r20="'+esc(it.name)+'|'+s.atk+'">'+sgn(s.atk)+'</button><button class="btn sm" data-rd="'+esc(it.name)+' hasar|'+s.dmg+'|'+s.dmb+'">'+s.dmg+sgn(s.dmb)+'</button></div>'}).join('');
  const bl=lvOf(c,'barbarian');h+='<p class="mute">Kritik için hasar butonuna uzun bas.'+(bl?' Öfkeliyken Str yakın dövüş hasarına +'+(bl>=16?4:bl>=9?3:2)+' ekle.':'')+'</p></div>';
- h+='<div class="card"><h2>Envanter</h2><p class="mute">Attunement: '+att+'/'+attuneMax(c)+'</p>'+(c.inv.length?c.inv.map(it=>{const inf=itemInf(c,it);return'<div class="li"><span class="n"><b>'+esc(it.name)+'</b>'+(it.qty>1?' ×'+esc(it.qty):'')+(it.src?'<span class="tag">'+esc(it.src)+'</span>':'')+inf.map(f=>'<span class="tag t">'+esc(f[0])+'</span>').join('')+(it.desc?'<br><span class="mute">'+esc(it.desc)+'</span>':'')+'</span>'+(['weapon','armor','shield','magic','custom'].includes(it.kind)?'<button class="btn sm'+(it.eq?' p':'')+'" data-eq="'+esc(it.id)+'">'+(it.eq?'Kuşanık':'Kuşan')+'</button>':'')+'<button class="btn sm'+(it.att?' b':'')+'" data-att="'+esc(it.id)+'">A</button><button class="btn sm" data-edit-it="'+esc(it.id)+'">✎</button></div>'}).join(''):'<p class="mute">Boş.</p>')+'</div>';
- h+='<div class="card"><h2>Ekle</h2><div class="grid2"><button class="btn" data-add="weapon">Silah</button><button class="btn" data-add="firearm">Ateşli silah</button><button class="btn" data-add="armor">Zırh / Kalkan</button><button class="btn" data-add="gear">Ekipman</button><button class="btn b" data-add="lib">Kitaplıktan</button>'+(lvOf(c,'artificer')>=2?'<button class="btn" data-add="replicate">Replicate eşyası</button>':'')+'</div></div>';
+ h+='<div class="card"><h2>Envanter</h2><p class="mute">Attunement: '+att+'/'+attuneMax(c)+'</p>'+(c.inv.length?c.inv.map(it=>{const inf=itemInf(c,it);return'<div class="li"><span class="n"><b>'+esc(it.name)+'</b>'+(it.qty>1?' ×'+esc(it.qty):'')+(it.src?'<span class="tag">'+esc(it.src)+'</span>':'')+(it.reqAtt&&!it.att?'<span class="tag" style="color:var(--red)">attune değil</span>':'')+(+it.chMax?'<span class="pool" style="display:inline-flex;margin:4px 0 0 6px"><button class="btn sm" data-ich="'+esc(it.id)+'|1">−</button><b style="min-width:56px;font-size:14px">'+Math.max(0,+it.chMax-(+it.chUsed||0))+'/'+(+it.chMax)+'</b><button class="btn sm" data-ich="'+esc(it.id)+'|-1">+</button></span>':'')+inf.map(f=>'<span class="tag t">'+esc(f[0])+'</span>').join('')+(it.desc?'<br><span class="mute">'+esc(it.desc)+'</span>':'')+'</span>'+(['weapon','armor','shield','magic','custom'].includes(it.kind)?'<button class="btn sm'+(it.eq?' p':'')+'" data-eq="'+esc(it.id)+'">'+(it.eq?'Kuşanık':'Kuşan')+'</button>':'')+'<button class="btn sm'+(it.att?' b':'')+'" data-att="'+esc(it.id)+'">A</button><button class="btn sm" data-edit-it="'+esc(it.id)+'">✎</button></div>'}).join(''):'<p class="mute">Boş.</p>')+'</div>';
+ h+='<div class="card"><h2>Ekle</h2><div class="grid2"><button class="btn" data-add="weapon">Silah</button><button class="btn" data-add="firearm">Ateşli silah</button><button class="btn" data-add="armor">Zırh / Kalkan</button><button class="btn" data-add="gear">Ekipman</button><button class="btn p" data-a="mimodal" style="grid-column:1/-1">Büyülü eşya (resmi katalog)</button><button class="btn b" data-add="lib">Kitaplıktan</button>'+(lvOf(c,'artificer')>=2?'<button class="btn" data-add="replicate">Replicate eşyası</button>':'')+'</div></div>';
  h+='<div class="card"><h2>Ayarlar</h2><div class="li"><span class="n">Ateşli silah yeterliliği <span class="mute">(DM kararı; artificer’lar genelde yeterli sayılır)</span></span><button class="btn sm'+(c.firearms?' p':'')+'" data-a="fire">'+(c.firearms?'Açık':'Kapalı')+'</button></div><div class="li"><span class="n">Mage Armor aktif <span class="mute">(zırhsız AC 13 + DEX)</span></span><button class="btn sm'+(c.mageArmor?' p':'')+'" data-a="mage">'+(c.mageArmor?'Açık':'Kapalı')+'</button></div><div class="grid3"><div><label class="fl">Ek AC</label><input type="number" id="mAc" value="'+esc(c.misc.ac)+'"></div><div><label class="fl">Ek inisiyatif</label><input type="number" id="mIn" value="'+esc(c.misc.init)+'"></div><div><label class="fl">Ek hız</label><input type="number" id="mSp" value="'+esc(c.misc.speed)+'"></div></div></div>';
  $('#v-gear').innerHTML=h}
 function unarmed(c){const ml=lvOf(c,'monk');let a='str';if(ml&&mod(c,'dex')>mod(c,'str'))a='dex';return{a,atk:mod(c,a)+pb(c),dmg:ml?maDie(ml):'1',dmb:mod(c,a),props:ml?'Martial Arts':'—',prof:true}}
@@ -543,7 +837,7 @@ function addModal(kind){let opts='';
  if(kind==='lib'){if(!lib.filter(x=>x.kind==='item').length){openM('<h2>Kitaplık boş</h2><p>Kitaplık sekmesinden önce eşya ekle (ör. Griffon’s Saddlebag ya da homebrew eşyaların).</p><button class="btn" data-m="close">Tamam</button>');return}opts=lib.filter(x=>x.kind==='item').map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join('')}
  openM('<h2>Ekle</h2>'+(kind==='gear'?'<label class="fl">Ad</label><input id="mName"><label class="fl">Adet</label><input id="mQty" type="number" value="1">':'<select id="mSel">'+opts+'</select>')+(kind==='firearm'?'<p class="mute">Renaissance ve Modern ateşli silahlar (DMG). Mühimmatı Ekipman olarak ekle.</p>':'')+'<div class="row" style="margin-top:14px"><button class="btn p" data-m="add" data-k="'+kind+'">Ekle</button><button class="btn" data-m="close">Vazgeç</button></div>')}
 function editItemModal(id){const it=cur.inv.find(i=>i.id===id);if(!it)return;
- openM('<h2>Eşyayı düzenle</h2><label class="fl">Ad</label><input id="eName" value="'+esc(it.name)+'"><div class="grid3"><div><label class="fl">Adet</label><input id="eQty" type="number" value="'+esc(it.qty||1)+'"></div><div><label class="fl">AC bonus</label><input id="eAc" type="number" value="'+esc(it.acB||0)+'"></div><div><label class="fl">Save bonus</label><input id="eSv" type="number" value="'+esc(it.svB||0)+'"></div><div><label class="fl">Saldırı +</label><input id="eAt" type="number" value="'+esc(it.atkB||0)+'"></div><div><label class="fl">Hasar +</label><input id="eDm" type="number" value="'+esc(it.dmgB||0)+'"></div><div><label class="fl">Büyü saldırı +</label><input id="eSp" type="number" value="'+esc(it.spB||0)+'"></div></div>'+(it.kind==='weapon'?'<div class="li"><span class="n">Büyülü silah</span><input type="checkbox" id="eMg" style="width:24px;height:24px"'+(it.magic?' checked':'')+'></div><div class="li"><span class="n">INT ile saldır (Battle Ready, Hex Warrior vb.)</span><input type="checkbox" id="eInt" style="width:24px;height:24px"'+(it.useInt?' checked':'')+'></div>':'')+'<label class="fl">Açıklama</label><textarea id="eDesc" rows="3">'+esc(it.desc||'')+'</textarea><div class="row" style="margin-top:14px"><button class="btn p" data-m="saveit" data-id="'+esc(id)+'">Kaydet</button><button class="btn r" data-m="delit" data-id="'+esc(id)+'">Sil</button><button class="btn" data-m="close">Vazgeç</button></div>')}
+ openM('<h2>Eşyayı düzenle</h2><label class="fl">Ad</label><input id="eName" value="'+esc(it.name)+'"><div class="grid3"><div><label class="fl">Adet</label><input id="eQty" type="number" value="'+esc(it.qty||1)+'"></div><div><label class="fl">AC bonus</label><input id="eAc" type="number" value="'+esc(it.acB||0)+'"></div><div><label class="fl">Save bonus</label><input id="eSv" type="number" value="'+esc(it.svB||0)+'"></div><div><label class="fl">Saldırı +</label><input id="eAt" type="number" value="'+esc(it.atkB||0)+'"></div><div><label class="fl">Hasar +</label><input id="eDm" type="number" value="'+esc(it.dmgB||0)+'"></div><div><label class="fl">Büyü saldırı +</label><input id="eSp" type="number" value="'+esc(it.spB||0)+'"></div><div><label class="fl">Charge (maks)</label><input id="eCh" type="number" value="'+esc(it.chMax||0)+'"></div></div><div class="li"><span class="n">Attunement gerektirir <span class="mute">(bonuslar sadece attune olunca çalışır)</span></span><input type="checkbox" id="eRq" style="width:24px;height:24px"'+(it.reqAtt?' checked':'')+'></div>'+(it.kind==='weapon'?'<div class="li"><span class="n">Büyülü silah</span><input type="checkbox" id="eMg" style="width:24px;height:24px"'+(it.magic?' checked':'')+'></div><div class="li"><span class="n">INT ile saldır (Battle Ready, Hex Warrior vb.)</span><input type="checkbox" id="eInt" style="width:24px;height:24px"'+(it.useInt?' checked':'')+'></div>':'')+'<label class="fl">Açıklama</label><textarea id="eDesc" rows="3">'+esc(it.desc||'')+'</textarea><div class="row" style="margin-top:14px"><button class="btn p" data-m="saveit" data-id="'+esc(id)+'">Kaydet</button><button class="btn r" data-m="delit" data-id="'+esc(id)+'">Sil</button><button class="btn" data-m="close">Vazgeç</button></div>')}
 
 /* ================= SINIFLAR (REFERANS) ================= */
 function renderRef(){const C=CL[refCls],my=lvOf(cur,refCls);
@@ -556,7 +850,7 @@ function renderRef(){const C=CL[refCls],my=lvOf(cur,refCls);
  if(refCls==='artificer'){h+='<div class="card"><h2>Replicate Magic Item</h2>'+Object.entries(REPLICATE).map(([l,v])=>'<details><summary>'+l+'. seviye ve üstü</summary><p>'+v.join(' · ')+'</p></details>').join('')+'</div><div class="card"><h2>Experimental Elixir (d6)</h2>'+ELIX.map((e,i)=>'<div class="li"><span class="dot on">'+(i+1)+'</span><span class="n">'+e+'</span></div>').join('')+'</div>'}
  h+='<div class="card"><h2>Ateşli Silahlar (DMG)</h2><div class="scroll"><table><thead><tr><th style="text-align:start">Silah</th><th>Hasar</th><th style="text-align:start">Özellik</th></tr></thead><tbody>'+WPN.filter(w=>w[1]==='firearm').map(w=>'<tr><td style="text-align:start">'+w[0]+'</td><td>'+w[2]+'</td><td style="text-align:start">'+w[4]+'</td></tr>').join('')+'</tbody></table></div><p class="mute">Reload: o kadar atıştan sonra action ile doldurulur. Burst fire: 10 ft küp, Dex DC 15, silah hasarı.</p></div>';
  h+='<div class="card"><h2>Multiclass gereksinimleri</h2><p class="mute">Yeni sınıfa geçerken hem mevcut hem yeni sınıfın şartı: Barbarian STR 13 · Bard CHA 13 · Cleric WIS 13 · Druid WIS 13 · Fighter STR veya DEX 13 · Monk DEX ve WIS 13 · Paladin STR ve CHA 13 · Ranger DEX ve WIS 13 · Rogue DEX 13 · Sorcerer CHA 13 · Warlock CHA 13 · Wizard INT 13 · Artificer INT 13.</p></div>';
- h+='<div class="card"><h2>Kaynaklar</h2><p class="mute">12 temel sınıf ve alt sınıfları SRD 5.1’den, Artificer Eberron: Rising from the Last War ve Tasha’s Cauldron of Everything’den kısa özetlerdir; tam metin için kitaplara bak. Ateşli silahlar DMG, Shadar-kai Mordenkainen’s Tome of Foes. College of Valor Player’s Handbook, Grave Domain ve Circle of the Shepherd Xanathar’s Guide to Everything’den kendi sözlerimle özetlendi.</p></div>';
+ h+='<div class="card"><h2>Kaynaklar</h2><p class="mute">12 temel sınıf ve alt sınıfları SRD 5.1’den, Artificer Eberron: Rising from the Last War ve Tasha’s Cauldron of Everything’den kısa özetlerdir; tam metin için kitaplara bak. Ateşli silahlar DMG, Shadar-kai Mordenkainen’s Tome of Foes. Büyülü eşya kataloğu SRD 5.1’deki eşyaların kısa özetleridir. College of Valor Player’s Handbook, Grave Domain ve Circle of the Shepherd Xanathar’s Guide to Everything’den kendi sözlerimle özetlendi.</p></div>';
  $('#v-ref').innerHTML=h}
 
 /* ================= KİTAPLIK ================= */
@@ -677,7 +971,7 @@ let pressT=null,longP=false;
 document.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-rd]');if(!b)return;longP=false;pressT=setTimeout(()=>{longP=true;const[l,d,bn]=b.dataset.rd.split('|');dmgRoll(l+' (KRİTİK)',d,+bn,true)},550)});
 document.addEventListener('pointerup',()=>clearTimeout(pressT));
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.id==='auP'||e.target.id==='auU')){e.preventDefault();authDo('in')}});
-document.addEventListener('input',e=>{if(e.target.id==='nBody')noteDraft=e.target.value});
+document.addEventListener('input',e=>{if(e.target.id==='nBody')noteDraft=e.target.value;if(e.target.id==='miQ'){miQ=e.target.value;miRender()}});
 document.addEventListener('change',e=>{const c=cur,t=e.target;if(!c)return;
  if(t.id==='fTools'){c.tools=t.value;dirty()}if(t.id==='fLang'){c.lang=t.value;dirty()}if(t.id==='fNotes'){c.notes=t.value;dirty()}
  if(t.id==='pNameE'&&party){party.name=t.value.trim().slice(0,40)||'Oyuncu';saveLocal();partyWrite();return}
@@ -725,6 +1019,10 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||
  if(d.ndone){const n=notes.find(x=>x.id===d.ndone);if(n){n.done=!n.done;partyRefresh();noteUpd(n.id,{done:n.done})}return}
  if(d.nedit){noteEditModal(d.nedit);return}
  if(d.ndel){const n=notes.find(x=>x.id===d.ndel);if(n)openM('<h2>Not silinsin mi?</h2><p style="white-space:pre-wrap">'+esc(n.body.slice(0,200))+'</p><p class="mute">Partideki herkes için silinir ve geri alınamaz.</p><div class="row"><button class="btn r" data-m="ndel" data-id="'+esc(n.id)+'">Sil</button><button class="btn" data-m="close">Vazgeç</button></div>');return}
+ if(d.mir!=null){miR=d.mir;document.querySelectorAll('[data-mir]').forEach(b=>b.classList.toggle('sel',b.dataset.mir===miR));miRender();return}
+ if(d.mit!=null){miT=d.mit;document.querySelectorAll('[data-mit]').forEach(b=>b.classList.toggle('sel',b.dataset.mit===miT));miRender();return}
+ if(d.mi!=null){const m=MI[+d.mi];if(!m)return;if(m[5]&&m[5].base&&m[5].base!=='S'&&m[5].base!=='M')miBaseModal(+d.mi);else miAdd(+d.mi,null);return}
+ if(d.ich){const[id,dv]=d.ich.split('|');const it=c.inv.find(i=>i.id===id);if(it){it.chUsed=Math.max(0,Math.min(+it.chMax,(+it.chUsed||0)+(+dv)));rerender()}return}
  if(d.choose){chooseModal(d.choose);return}
  if(d.chopt){const i=d.chopt.indexOf('|'),id=d.chopt.slice(0,i),n=d.chopt.slice(i+1);const g=choicesFor(c).find(x=>x.id===id);if(!g)return;let sel=g.sel.slice();if(sel.includes(n))sel=sel.filter(x=>x!==n);else{if(g.max===1)sel=[n];else if(sel.length>=g.max){show('Sınır',g.max,'Önce birini kaldır');return}else sel.push(n)}c.choices[id]=sel;dirty();renderSheet();chooseModal(id);return}
  const a=d.a;
@@ -741,6 +1039,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||
  if(a==='edit'){editModal(false);return}
  if(a==='savem'){saveModal();return}
  if(a==='nadd'){noteAdd();return}
+ if(a==='mimodal'){miQ='';miR='';miT='';miModal();return}
  if(a==='goinf'){go('infuse');scrollTo(0,0);return}
  if(a==='fbin'){fbSignIn();return}
  if(a==='fbout'){closeM();fbSignOut();return}
@@ -760,6 +1059,8 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||
  const m=d.m;if(!m)return;
  if(m==='close'){closeM();return}
  if(m==='auin'){authDo('in');return}
+ if(m==='miadd'){miAdd(+d.i,$('#miBase').value);miModal();return}
+ if(m==='mimore'){miModal();return}
  if(m==='nesave'){const r=document.querySelector('input[name=neCat]:checked');const body=$('#neBody').value.trim();if(!body)return;closeM();noteUpd(d.id,{body:body.slice(0,2000),cat:r?r.value:'genel'});return}
  if(m==='ndel'){closeM();(async()=>{const{error}=await sb.from('party_notes').delete().eq('id',d.id);if(error)show('Silinemedi','!','');else{notes=notes.filter(x=>x.id!==d.id);partyRefresh()}})();return}
  if(m==='auup'){authDo('up');return}
@@ -785,7 +1086,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||
   else if(k==='replicate'){const v=$('#mSel').value;it={id:uidGen(),kind:'magic',name:v,qty:1,src:'Replicate',desc:'Replicate Magic Item ile üretildi'}}
   else if(k==='lib'){const L2=lib.find(x=>x.id===$('#mSel').value);if(!L2)return;it={id:uidGen(),kind:L2.type==='weapon'?'weapon':L2.type==='armor'?'custom':L2.type==='shield'?'shield':'magic',name:L2.name,qty:1,src:L2.src,desc:L2.desc,acB:+L2.acB||0,atkB:+L2.atkB||0,dmgB:+L2.atkB||0,magic:true,dmg:L2.dice||'1d6',prof:true}}
   c.inv.push(it);closeM();rerender();return}
- if(m==='saveit'){const it=c.inv.find(i=>i.id===d.id);it.name=$('#eName').value;it.qty=+$('#eQty').value||1;it.acB=+$('#eAc').value||0;it.svB=+$('#eSv').value||0;it.atkB=+$('#eAt').value||0;it.dmgB=+$('#eDm').value||0;it.spB=+$('#eSp').value||0;it.desc=$('#eDesc').value;if($('#eMg'))it.magic=$('#eMg').checked;if($('#eInt'))it.useInt=$('#eInt').checked;closeM();rerender();return}
+ if(m==='saveit'){const it=c.inv.find(i=>i.id===d.id);it.name=$('#eName').value;it.qty=+$('#eQty').value||1;it.acB=+$('#eAc').value||0;it.svB=+$('#eSv').value||0;it.atkB=+$('#eAt').value||0;it.dmgB=+$('#eDm').value||0;it.spB=+$('#eSp').value||0;it.chMax=Math.max(0,+$('#eCh').value||0);if(it.chMax&&(+it.chUsed||0)>it.chMax)it.chUsed=it.chMax;it.reqAtt=$('#eRq').checked?1:0;it.desc=$('#eDesc').value;if($('#eMg'))it.magic=$('#eMg').checked;if($('#eInt'))it.useInt=$('#eInt').checked;closeM();rerender();return}
  if(m==='delit'){c.inv=c.inv.filter(i=>i.id!==d.id);c.infused=c.infused.filter(x=>x.item!==d.id);closeM();rerender();return}
  if(m==='doinf'){const inf=$('#mInf').value,item=$('#mItem').value,free=$('#mFree').value.trim();if(c.infused.some(x=>x.inf===inf&&inf!=='Replicate Magic Item')){show('Zaten aktif','!','Aynı infusion iki eşyada olamaz');return}if(c.infused.length>=infMax(c))c.infused.shift();c.infused.push({inf,item,free});closeM();rerender();return}
  if(m==='libsave'){const k=d.k,n=$('#lName').value.trim();if(!n)return;const x={id:uidGen(),kind:k,name:n,src:$('#lSrc').value,desc:$('#lDesc').value};if(k==='item'){x.rar=$('#lRar').value;x.type=$('#lType').value;x.acB=+$('#lAc').value||0;x.atkB=+$('#lAt').value||0;x.dice=$('#lDice').value;x.att=!!$('#lAtt').value}else{x.lvl=+$('#lLvl').value||0;if($('#lCls'))x.cls=$('#lCls').value}lib.push(x);save(null);closeM();renderLib();return}
