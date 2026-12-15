@@ -7,6 +7,10 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Karakter Defteri">
 <meta name="theme-color" content="#12141a">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <meta name="description" content="D&amp;D 5e (2014) karakter oluşturucu ve takip sitesi: 13 sınıf, multiclass, büyüler, infusion’lar, parti modu.">
 <title>D&amp;D 5e Karakter Defteri</title>
 <meta name="claude:search" content="A D&D 5e (2014 rules) character builder and companion website, similar to Pathbuilder or D&D Beyond character sheets, covering all twelve SRD classes plus the Artificer with multiclassing. Build characters, track HP, spell slots, class resources, infusions, inventory, firearms and homebrew or third-party content, and roll dice. Dark brass-and-teal look with a mobile bottom tab bar, Turkish interface.">
@@ -340,7 +344,7 @@ function status(){const el=$('#saveSt');if(!el)return;const dev=st.ls||st.idb,wh
 function dirty(){save(cur);renderHead()}
 function saveModal(){const dev=st.ls||st.idb;openM('<h2>Kayıt</h2><p>Karakterlerin her değişiklikte otomatik kaydedilir; siteyi her açtığında kaldığın yerden devam edersin.</p>'+
  '<div class="li"><span class="n">Bu cihaz <span class="mute">(tarayıcı hafızası)</span></span><b style="color:'+(dev?'var(--teal)':'var(--red)')+'">'+(dev?'Açık':'Kullanılamıyor')+'</b></div>'+
- accountRow()+(window.claude?'<div class="li"><span class="n">Claude hesabın <span class="mute">(giriş yaptığın her cihazda aynı karakterler)</span></span><b style="color:'+(st.cloud?'var(--teal)':'var(--mute)')+'">'+(st.cloud?'Açık':db?'Bağlanıyor…':'Kapalı')+'</b></div>':'')+
+ accountRow()+installRow()+(window.claude?'<div class="li"><span class="n">Claude hesabın <span class="mute">(giriş yaptığın her cihazda aynı karakterler)</span></span><b style="color:'+(st.cloud?'var(--teal)':'var(--mute)')+'">'+(st.cloud?'Açık':db?'Bağlanıyor…':'Kapalı')+'</b></div>':'')+
  '<p class="mute">'+chars.length+' karakter · '+lib.length+' kitaplık öğesi'+(lastSave?' · son kayıt '+new Date(lastSave).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}):'')+'</p>'+
  '<h3>Yedek dosyası</h3><p class="mute">Tarayıcı verisi silinirse diye ara sıra bir dosya yedeği al. Dosyayı yüklediğinde karakterler mevcutlarla birleştirilir; aynı karakterin yenisi kalır.</p><div class="row"><button class="btn p" data-m="dl">Dosyaya kaydet (.json)</button><label class="btn" style="display:inline-flex;align-items:center;cursor:pointer">Dosyadan yükle<input type="file" id="upFile" accept=".json,application/json,text/plain" style="display:none"></label></div><div id="dlFallback"></div><button class="btn" data-m="close" style="margin-top:12px">Kapat</button>');
  $('#upFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());const data=j.chars?j:{chars:[j]};const before=chars.length;mergeIn(data);chars.forEach(x=>save(x));save(null);closeM();renderAll();show('Yedek yüklendi','✓',(chars.length-before)+' yeni karakter · toplam '+chars.length)}catch(err){show('Dosya okunamadı','!','Bu sitenin yedek dosyası olmalı')}}}
@@ -1404,7 +1408,7 @@ document.addEventListener('change',e=>{const c=cur,t=e.target;
  if(t.id==='mAc'){c.misc.ac=+t.value||0;dirty()}if(t.id==='mIn'){c.misc.init=+t.value||0;dirty()}if(t.id==='mSp'){c.misc.speed=+t.value||0;dirty()}});
 const toggleUse=(used,i)=>i<used?i:i+1;
 
-const SAFE_K=['dp','msg','lreq','req','loot','dmloot','dmall','dmpc','dmpcond','dmroll','dmrm','dmtab','dm','dmmode','dmhp','dmdel','dmcond','dmcondx','dminit','ref','lib','libdel','ncat','nfil','ndone','nedit','ndel','pview','kick','mir','mit'],SAFE_A=['plogclr','pwch','rcnew','ptitle','dmquit','gocombat','dmclaim','newc','fbin','fbout','savem','pcreate','pjoin','pleave','pcopy','pinit','nadd','libimp','libexp'],SAFE_M=['plogclr','msgsend','encrow','encsave','nbsave','aufg','fgdo','pwdo','rccopy','ptsave','dmquit','lootrow','lootsend','rqsecret','rqask','pcond','pexh','leavedm','npcadd','dcadd','diset','dire','cend','close','auin','auup','dl','fbcopy','nesave','ndel','die','expr','stats','savechar','std','kickdo'];
+const SAFE_K=['dp','msg','lreq','req','loot','dmloot','dmall','dmpc','dmpcond','dmroll','dmrm','dmtab','dm','dmmode','dmhp','dmdel','dmcond','dmcondx','dminit','ref','lib','libdel','ncat','nfil','ndone','nedit','ndel','pview','kick','mir','mit'],SAFE_A=['install','plogclr','pwch','rcnew','ptitle','dmquit','gocombat','dmclaim','newc','fbin','fbout','savem','pcreate','pjoin','pleave','pcopy','pinit','nadd','libimp','libexp'],SAFE_M=['plogclr','msgsend','encrow','encsave','nbsave','aufg','fgdo','pwdo','rccopy','ptsave','dmquit','lootrow','lootsend','rqsecret','rqask','pcond','pexh','leavedm','npcadd','dcadd','diset','dire','cend','close','auin','auup','dl','fbcopy','nesave','ndel','die','expr','stats','savechar','std','kickdo'];
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const c=cur,d=t.dataset;
  if(!cur&&!(SAFE_K.some(k=>d[k]!=null)||SAFE_A.includes(d.a)||SAFE_M.includes(d.m)))return;
  if(d.rollAb){d20(ABT[d.rollAb]+' kontrolü',mod(c,d.rollAb)+(jack(c)?Math.floor(pb(c)/2):0),'check',d.rollAb);return}
@@ -1491,6 +1495,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(a==='fbin'){fbSignIn();return}
  if(a==='fbout'){closeM();fbSignOut();return}
  if(a==='pwch'){pwModal();return}
+ if(a==='install'){installDo();return}
  if(a==='rcnew'){rcCreate();return}
  if(a==='pcreate'){if(!sbMode()){partyJoin(newCode(),true);return}pTitleWant=(($('#pTitle')||{}).value||'').trim().slice(0,40);const wantDM=!!($('#pDM')&&$('#pDM').checked);(async()=>{let code=null;for(let i=0;i<5&&!code;i++){const c2=newCode();if(!wantDM){code=c2;break}const{error}=await sb.from('parties').insert({code:c2,dm:uid});if(!error)code=c2}if(!code){show('Parti kurulamadı','!','Tekrar dene');return}partyJoin(code,true,wantDM?'gm':'player')})();return}
  if(a==='ptitle'){titleModal();return}
@@ -1615,6 +1620,16 @@ async function forgotDo(){const email=toEmail($('#fgU').value),code=rcNorm($('#f
   msg.textContent=data==='locked'?'Çok fazla yanlış deneme. 15 dakika sonra tekrar dene.':data==='short'?'Şifre en az 6 karakter olmalı.':'Kullanıcı adı ya da kurtarma kodu yanlış.'}catch(e){msg.textContent='Bağlantı hatası, tekrar dene.'}}
 function pwModal(){openM('<h2>Şifre değiştir</h2><label class="fl">Yeni şifre</label><input id="pwA" type="password" autocomplete="new-password"><label class="fl">Yeni şifre (tekrar)</label><input id="pwB" type="password" autocomplete="new-password"><p class="mute" id="pwMsg"></p><div class="row" style="margin-top:6px"><button class="btn p" data-m="pwdo">Kaydet</button><button class="btn" data-m="close">Vazgeç</button></div>')}
 async function pwDo(){const a=$('#pwA').value,b=$('#pwB').value,msg=$('#pwMsg');if(a.length<6){msg.textContent='En az 6 karakter.';return}if(a!==b){msg.textContent='İki şifre aynı değil.';return}msg.textContent='Bekle…';const{error}=await sb.auth.updateUser({password:a});if(error){msg.textContent=AUTH_TR(error.message);return}closeM();show('Şifre değişti','✓','Diğer cihazlarda yeni şifreyle gir')}
+/* ================= TELEFON UYGULAMASI (PWA) ================= */
+let instEv=null;const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const isIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;status()});
+window.addEventListener('appinstalled',()=>{instEv=null;show('Uygulama yüklendi','✓','Ana ekrandan açabilirsin');status()});
+if('serviceWorker'in navigator&&location.protocol==='https:')window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+function installRow(){if(window.claude||isStandalone())return'';return'<div class="li"><span class="n">Telefona uygulama olarak yükle <span class="mute">(ana ekran simgesi, tam ekran, internetsiz açılır)</span></span><button class="btn sm b" data-a="install">Yükle</button></div>'}
+async function installDo(){if(instEv){instEv.prompt();try{await instEv.userChoice}catch(e){}instEv=null;status();return}
+ const ios=isIOS(),and=/android/i.test(navigator.userAgent);
+ openM('<h2>Uygulama olarak yükle</h2>'+(ios?'<ol><li>Siteyi <b>Safari</b>’de aç (Chrome ya da uygulama içi tarayıcıda olmaz).</li><li>Alttaki <b>Paylaş</b> düğmesine dokun (kare ve yukarı ok).</li><li><b>Ana Ekrana Ekle</b>’yi seç, sonra <b>Ekle</b>.</li></ol><p class="mute">Simge ana ekrana gelir; açınca adres çubuğu olmadan tam ekran çalışır. Giriş bilgilerin uygulamada ayrıca istenebilir.</p>':and?'<ol><li>Siteyi <b>Chrome</b>’da aç.</li><li>Sağ üstteki <b>⋮</b> menüsüne dokun.</li><li><b>Uygulamayı yükle</b> ya da <b>Ana ekrana ekle</b>’yi seç.</li></ol><p class="mute">Samsung İnternet’te: alttaki menü → <b>Sayfayı ekle</b> → <b>Ana ekran</b>.</p>':'<p>Bilgisayarda Chrome ya da Edge’de adres çubuğunun sağındaki <b>yükle</b> simgesine tıkla. Telefonda iPhone için Safari, Android için Chrome kullan.</p>')+'<div class="row"><button class="btn" data-m="close">Tamam</button></div>')}
 function fbSignIn(){if(!sb){show('Bağlantı yok','!','Sayfayı yenile');return}
  openM('<h2>Hesap</h2><p class="mute">Hesapla giriş yaparsan karakterlerin her cihazında görünür ve partiye katılabilirsin. E-posta gerekmez; kendine bir kullanıcı adı seçmen yeterli.</p><label class="fl">Kullanıcı adı (ya da e-posta)</label><input id="auU" autocomplete="username" autocapitalize="none" spellcheck="false"><label class="fl">Şifre (en az 6 karakter)</label><input id="auP" type="password" autocomplete="current-password"><p class="mute" id="auMsg"></p><div class="row" style="margin-top:6px"><button class="btn p" data-m="auin">Giriş yap</button><button class="btn b" data-m="auup">Yeni hesap oluştur</button><button class="btn" data-m="close">Vazgeç</button></div><button class="btn sm" data-m="aufg" style="margin-top:8px">Şifremi unuttum</button><p class="mute">Yeni hesap açınca sana bir kurtarma kodu verilir; şifreni unutursan onunla girersin.</p>')}
 async function authDo(kind){const email=toEmail($('#auU').value),pw=$('#auP').value,msg=$('#auMsg');if(!email){msg.textContent='Bir kullanıcı adı yaz.';return}if(pw.length<6){msg.textContent='Şifre en az 6 karakter olmalı.';return}msg.textContent='Bekle…';
