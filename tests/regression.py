@@ -406,6 +406,38 @@ def main():
         for _ in range(3): tap(a, '[data-exh="-1"]')
         check('Exhaustion sıfırlandı, HP normale döner', ev(a, '__t.hpMax(__t.cur)') == 62)
 
+        # 14. Concentration + ölüm save'leri
+        def hit(n, kind='dmg'):
+            a.fill('#hpAmt', str(n)); a.click(f'[data-a={kind}]'); a.wait_for_timeout(120)
+        tap(a, '[data-a=ccnew]'); a.fill('#ccN', 'Bless'); a.click('[data-m=ccset]')
+        check('concentration başladı, üstte görünür', ev(a, '__t.cur.conc') == 'Bless' and 'Conc: Bless' in a.inner_text('#hstats'))
+        hit(30)
+        check('hasarda CON save istendi (DC 15)', a.locator('#reqBar [data-lreq]').count() == 1 and 'DC 15' in a.inner_text('#reqBar'))
+        a.click('#reqBar [data-lreq]'); a.wait_for_timeout(150)
+        check('CON save atıldı', 'DC 15' in a.inner_text('#toast') and a.locator('#reqBar').count() == 0)
+        tap(a, '[data-a=ccnew]') if not ev(a, '__t.cur.conc') else None
+        if not ev(a, '__t.cur.conc'): a.fill('#ccN', 'Bless'); a.click('[data-m=ccset]')
+        a.click('[data-cond=Stunned]')
+        check('Stunned concentration’ı bozar', ev(a, '__t.cur.conc') == '')
+        a.click('[data-cond=Stunned]')
+        tap(a, '[data-a=ccnew]'); a.fill('#ccN', 'Haste'); a.click('[data-m=ccset]')
+        hit(40)
+        cc = ev(a, '__t.cur')
+        check('0 HP: bilinçsiz, concentration bitti', cc['hp'] == 0 and 'Unconscious' in cc['conds'] and cc['conc'] == '' and a.locator('#reqBar').count() == 0)
+        check('ölüm save kartı görünür', 'Ölüm save’leri' in a.inner_text('#v-sheet'))
+        hit(5)
+        check('0 HP’de hasar = 1 başarısız', ev(a, '__t.cur.df') == 1)
+        tap(a, '[data-a=dsroll]'); a.wait_for_timeout(100)
+        cc = ev(a, '__t.cur')
+        check('ölüm save’i atıldı', cc['hp'] == 1 or cc['ds'] + cc['df'] >= 2, (cc['hp'], cc['ds'], cc['df']))
+        hit(10, 'heal')
+        cc = ev(a, '__t.cur')
+        check('iyileşince bilinç geri gelir, sayaçlar sıfır', cc['hp'] >= 10 and 'Unconscious' not in cc['conds'] and cc['ds'] == 0 and cc['df'] == 0)
+        hp = ev(a, '__t.cur.hp'); hit(hp + 62)
+        check('büyük hasar: anında ölüm', ev(a, '__t.cur.df') == 3 and 'Öldü' in a.inner_text('#v-sheet'))
+        hit(62, 'heal')
+        check('iyileştirmeyle sıfırlandı', ev(a, '__t.cur.hp') == 62 and ev(a, '__t.cur.df') == 0)
+
         check('konsol/sayfa hatası yok', not errors, '; '.join(errors[:5]))
         br.close()
 
