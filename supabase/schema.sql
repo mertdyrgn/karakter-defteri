@@ -39,7 +39,7 @@ create policy "party read same party" on public.party_members for select to auth
   using (user_id = (select auth.uid()) or code = (select private.my_party_code()));
 create policy "party insert own" on public.party_members for insert to authenticated with check (user_id = (select auth.uid()));
 create policy "party update own" on public.party_members for update to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
-create policy "party delete own" on public.party_members for delete to authenticated using (user_id = (select auth.uid()));
+create policy "party delete own or same party" on public.party_members for delete to authenticated using (user_id = (select auth.uid()) or code = (select private.my_party_code()));
 
 alter publication supabase_realtime add table public.party_members;
 

@@ -293,7 +293,7 @@ const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uidGen=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
 const sgn=n=>(n>=0?'+':'')+n;
-function blank(){return{id:uidGen(),v:2,name:'Yeni Kahraman',race:'human',bg:'',classes:[{c:'fighter',l:1,s:'',sn:''}],base:{str:15,dex:14,con:13,int:8,wis:12,cha:10},asi:{str:0,dex:0,con:0,int:0,wis:0,cha:0},skills:{},hpOv:'',hp:null,temp:0,hd:{},slots:[0,0,0,0,0,0,0,0,0],pact:0,arc:[],res:{},prep:{},cants:{},infKnown:[],infused:[],inv:[],conds:[],ds:0,df:0,misc:{ac:0,init:0,speed:0},firearms:false,notes:'',tools:'',lang:'Common',elixirs:[],choices:{}}}
+function blank(){return{id:uidGen(),v:2,name:'Yeni Kahraman',race:'human',bg:'',classes:[{c:'fighter',l:1,s:'',sn:''}],base:{str:15,dex:14,con:13,int:8,wis:12,cha:10},asi:{str:0,dex:0,con:0,int:0,wis:0,cha:0},skills:{},hpOv:'',hp:null,temp:0,hd:{},slots:[0,0,0,0,0,0,0,0,0],pact:0,arc:[],res:{},prep:{},cants:{},infKnown:[],infused:[],inv:[],conds:[],ds:0,df:0,misc:{ac:0,init:0,speed:0},firearms:false,notes:'',tools:'',lang:'Common',elixirs:[],choices:{},spellCfg:{}}}
 function migrate(c){const b=blank();if(!c.classes){c.classes=[{c:'artificer',l:c.level||1,s:c.sub||'',sn:''}];c.prep={artificer:Array.isArray(c.prep)?c.prep:[]};c.cants={artificer:Array.isArray(c.cants)?c.cants:[]};c.res={};c.slots=(c.slots||[]).concat([0,0,0,0,0,0,0,0,0]).slice(0,9);c.hd={};delete c.level;delete c.sub;delete c.fog;delete c.jolt;delete c.hdUsed}
  for(const k in b)if(c[k]===undefined)c[k]=b[k];c.v=2;return c}
 /* --- Kayıt: localStorage + IndexedDB (cihaz) + hesap (bulut) + dosya --- */
@@ -314,9 +314,10 @@ addEventListener('pagehide',flush);document.addEventListener('visibilitychange',
 function mergeIn(data){if(!data)return false;let changed=false;if(!party&&data.party&&data.party.code)party=data.party;(data.dels||[]).forEach(id=>{if(!dels.includes(id))dels.push(id)});
  const map=new Map(chars.map(x=>[x.id,x]));(data.chars||[]).forEach(r=>{if(!r||!r.base)return;const x=migrate(JSON.parse(JSON.stringify(r)));const m=map.get(x.id);if(!m||(x.upd||0)>(m.upd||0)){map.set(x.id,x);changed=true}});
  chars=[...map.values()].filter(x=>!dels.includes(x.id));
+ chars.filter(x=>x.sample&&x.name==='Örnek Savaşçı').forEach(x=>{if(!dels.includes(x.id))dels.push(x.id)});chars=chars.filter(x=>!dels.includes(x.id));
  if(chars.some(x=>!x.sample||x.upd)){const n=chars.length;chars=chars.filter(x=>!(x.sample&&!x.upd));if(chars.length!==n)changed=true}
  const lm=new Map(lib.map(x=>[x.id,x]));(data.lib||[]).forEach(x=>{if(x&&x.id&&!lm.has(x.id)){lm.set(x.id,x);changed=true}});lib=[...lm.values()];
- const keep=cur&&cur.id;cur=chars.find(x=>x.id===keep)||chars.find(x=>x.id===data.cur)||chars[0];return changed}
+ const keep=cur&&cur.id;cur=chars.find(x=>x.id===keep)||chars.find(x=>x.id===data.cur)||chars[0]||null;return changed}
 function status(){const el=$('#saveSt');if(!el)return;const dev=st.ls||st.idb,where=[dev?'bu cihaz':null,st.cloud?'hesabın':null].filter(Boolean);
  if(!where.length&&(st.ls===false&&st.idb===false)){el.textContent='⚠ Otomatik kayıt yapılamıyor — dosyaya kaydet';el.style.color='#ff8a7a';return}
  el.style.color='';el.textContent=where.length?'✓ Otomatik kaydedildi · '+where.join(' + '):'Kaydediliyor…'}
@@ -367,8 +368,9 @@ function weaponStats(c,it){const w=WPN.find(x=>x[0]===it.ref)||[it.name,it.cat||
  const ml=lvOf(c,'monk');const monkW=ml&&(it.unarmed||w[0]==='Shortsword'||(w[1]==='simple'&&!w[5]&&!/heavy|two-handed/i.test(w[4])));
  if(monkW){if(mod(c,'dex')>mod(c,a))a='dex';const md=maDie(ml);if(it.unarmed||+md.slice(2)>+(dmg.split('d')[1]||0))dmg=md}
  const magic=itemInf(c,it).length>0||it.magic;
- if(it.useInt||(subOf(c,'artificer')==='battlesmith'&&lvOf(c,'artificer')>=3&&magic&&mod(c,'int')>mod(c,a)))a='int';
- const prof=it.unarmed||wpProf(c,w)||it.prof;
+ if((it.useInt&&!it.abil)||(subOf(c,'artificer')==='battlesmith'&&lvOf(c,'artificer')>=3&&magic&&mod(c,'int')>mod(c,a)))a='int';
+ if(it.abil&&AB.includes(it.abil))a=it.abil;
+ const prof=it.profOv==='1'?true:it.profOv==='0'?false:(it.unarmed||wpProf(c,w)||it.prof);
  let ib=0;itemInf(c,it).forEach(f=>{if(f[3]==='wpn')ib+=infBonus(c);if(f[3]==='wpn1')ib+=1});
  const fsA=(w[5]&&hasFS(c,'Archery'))?2:0,fsD=(!w[5]&&!it.unarmed&&!/two-handed/i.test(w[4])&&hasFS(c,'Dueling'))?2:0;
  const atk=mod(c,a)+(prof?pb(c):0)+ib+fsA+(+it.atkB||0);const dmb=mod(c,a)+ib+fsD+(+it.dmgB||0);
@@ -702,7 +704,8 @@ function slotTable(c){const cs=casters(c).filter(x=>CL[x.c].cast.type!=='pact');
 const pactInfo=l=>({n:l>=17?4:l>=11?3:l>=2?2:1,lv:Math.min(5,Math.ceil(l/2))});
 function clsMaxLv(x){const t=CL[x.c].cast.type;if(t==='full')return Math.min(9,Math.ceil(x.l/2));if(t==='half')return x.l<2?0:Math.ceil(x.l/4);if(t==='art')return Math.ceil(x.l/4);return pactInfo(x.l).lv}
 function cantMax(x,c){const k=CL[x.c].cast;if(!k.cant)return 0;if(x.c==='artificer')return x.l>=14?4:x.l>=10?3:2;return k.cant+(x.l>=4?1:0)+(x.l>=10?1:0)+(x.c==='warlock'&&c&&hasChoice(c,'boon','Pact of the Tome')?3:0)}
-function spellMax(c,x){const k=CL[x.c].cast,m=mod(c,k.ab);if(k.kind==='known')return k.known[x.l-1];if(k.type==='full')return Math.max(1,m+x.l);return Math.max(1,m+Math.floor(x.l/2))}
+const scfg=(c,x)=>(c.spellCfg&&c.spellCfg[x.c])||{};const castAb=(c,x)=>{const a=scfg(c,x).ab;return AB.includes(a)?a:CL[x.c].cast.ab};
+function spellMax(c,x){const k=CL[x.c].cast,m=mod(c,castAb(c,x));if(k.kind==='known')return k.known[x.l-1];if(k.type==='full')return Math.max(1,m+x.l);return Math.max(1,m+Math.floor(x.l/2))}
 function alwaysSpells(c,x){let out=[];const s=CL[x.c].subs[x.s];if(s&&s.spells)out=Object.entries(s.spells).filter(([l])=>x.l>=+l).flatMap(([,v])=>v);if(x.c==='druid'&&x.s==='land'){const t=TERR.find(n=>hasChoice(c,'terr',n));if(t)LAND_SP[t].forEach((p,i)=>{if(x.l>=i*2+3)out=out.concat(p)})}return out}
 function listFor(x,lv){let l=lv===0?sp(SPL[x.c][0]||''):sp(SPL[x.c][lv]||'');if(x.c==='warlock'&&x.s==='fiend')FIEND_EXP.forEach((n,i)=>{if(FIEND_LV[i]===lv&&!l.includes(n))l.push(n)});l=l.filter(Boolean);lib.filter(y=>y.kind==='spell'&&+y.lvl===lv&&(!y.cls||y.cls===x.c)).forEach(y=>{if(!l.includes(y.name))l.push(y.name)});return l}
 // kaynaklar: [anahtar, ad, maks, dinlenme(short/long), not, havuz?]
@@ -738,7 +741,7 @@ function closeM(){$('#modal').classList.remove('on')}
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeM()});
 
 /* ================= BAŞLIK ================= */
-function renderHead(){const c=cur;$('#charSel').innerHTML=chars.map(x=>'<option value="'+esc(x.id)+'"'+(x.id===c.id?' selected':'')+'>'+esc(x.name)+' · Sv '+tl(x)+'</option>').join('');
+function renderHead(){const c=cur;if(!c){$('#charSel').innerHTML=chars.length?'':'<option value="">Karakter yok</option>';$('#hName').textContent='Hoş geldin';$('#hSub').textContent='İlk karakterini oluşturarak başla';$('#vitals').innerHTML='';$('#hpFill').style.width='0%';$('#navInf').style.display='none';$('#navSpells').style.display='none';return}$('#charSel').innerHTML=chars.map(x=>'<option value="'+esc(x.id)+'"'+(x.id===c.id?' selected':'')+'>'+esc(x.name)+' · Sv '+tl(x)+'</option>').join('');
  $('#hName').textContent=c.name;$('#hSub').textContent=(RACES[c.race]||RACES.custom).n+' · '+className(c)+' · PB '+sgn(pb(c));
  const mx=hpMax(c);if(c.hp==null)c.hp=mx;
  $('#vitals').innerHTML=[['HP',c.hp+'/'+mx+(c.temp?' +'+c.temp:'')],['AC',acCalc(c)],['İnisiyatif',sgn(initVal(c))],['Hız',((RACES[c.race]||RACES.custom).sp+speedBonus(c))+' ft']].map(v=>'<div class="vit"><b>'+esc(v[1])+'</b><span>'+v[0]+'</span></div>').join('');
@@ -794,8 +797,8 @@ function renderSpells(){const c=cur;const cs=casters(c);if(!cs.length){$('#v-spe
  const st=slotTable(c),sb=spellAtkBonus(c);let h='';
  if(st.length)h+='<div class="card"><h2>Spell Slot’ları</h2>'+st.map((n,i)=>'<div class="li"><span class="n">'+(i+1)+'. seviye</span><div class="pips">'+Array.from({length:n},(_,j)=>'<button class="pip'+(j<c.slots[i]?' used':'')+'" data-slot="'+i+'|'+j+'"></button>').join('')+'</div></div>').join('')+(cs.length>1?'<p class="mute">Multiclass slot tablosu kullanılıyor.</p>':'')+'</div>';
  const wl=lvOf(c,'warlock');if(wl){const p=pactInfo(wl);h+='<div class="card"><h2>Pact Magic</h2><div class="li"><span class="n">'+p.lv+'. seviye pact slot <span class="mute">(kısa dinlenme)</span></span><div class="pips">'+Array.from({length:p.n},(_,j)=>'<button class="pip'+(j<c.pact?' used':'')+'" data-pact="'+j+'"></button>').join('')+'</div></div>'+(wl>=11?'<div class="li"><span class="n">Mystic Arcanum <span class="mute">(uzun dinlenme)</span></span><div class="pips">'+[6,7,8,9].filter(l=>wl>=[0,0,0,0,0,0,11,13,15,17][l]).map(l=>'<button class="pip'+(c.arc.includes(l)?' used':'')+'" data-arc="'+l+'" title="'+l+'"></button>').join('')+'</div></div>':'')+'</div>'}
- cs.forEach(x=>{const C=CL[x.c],k=C.cast,ab=k.ab,dc=8+pb(c)+mod(c,ab),at=pb(c)+mod(c,ab)+sb;const prep=c.prep[x.c]||[],cants=c.cants[x.c]||[];const auto=alwaysSpells(c,x);const mx=spellMax(c,x),cm=cantMax(x,c);let ml=clsMaxLv(x);
-  h+='<div class="card"><h2>'+C.n+' büyüleri</h2><div class="grid3"><div class="ab"><div class="k">Save DC</div><div class="m">'+dc+'</div></div><button class="ab" data-r20="'+C.n+' büyü saldırısı|'+at+'"><div class="k">Saldırı</div><div class="m">'+sgn(at)+'</div></button><div class="ab"><div class="k">'+(k.kind==='known'?'Bilinen':'Hazır')+'</div><div class="m">'+prep.length+'/'+mx+'</div></div></div><p class="mute">'+ABT[ab]+' · '+(k.kind==='known'?'bilinen büyüler':'her uzun dinlenmede hazırlanır')+(x.c==='wizard'?' · spellbook’taki büyüleri işaretle':'')+'</p>';
+ cs.forEach(x=>{const C=CL[x.c],k=C.cast,ab=castAb(c,x),cf=scfg(c,x),dc=8+pb(c)+mod(c,ab)+(+cf.dc||0),at=pb(c)+mod(c,ab)+sb+(+cf.atk||0);const prep=c.prep[x.c]||[],cants=c.cants[x.c]||[];const auto=alwaysSpells(c,x);const mx=spellMax(c,x),cm=cantMax(x,c);let ml=clsMaxLv(x);
+  h+='<div class="card"><h2>'+C.n+' büyüleri <button class="btn sm" style="float:right;font-family:inherit" data-scfg="'+x.c+'">Ayarlar</button></h2><div class="grid3"><div class="ab"><div class="k">Save DC</div><div class="m">'+dc+'</div></div><button class="ab" data-r20="'+C.n+' büyü saldırısı|'+at+'"><div class="k">Saldırı</div><div class="m">'+sgn(at)+'</div></button><div class="ab"><div class="k">'+(k.kind==='known'?'Bilinen':'Hazır')+'</div><div class="m">'+prep.length+'/'+mx+'</div></div></div><p class="mute">'+ABT[ab]+(ab!==k.ab?' (değiştirildi)':'')+((+cf.dc||+cf.atk)?' · ek DC '+sgn(+cf.dc||0)+', ek saldırı '+sgn(+cf.atk||0):'')+' · '+(k.kind==='known'?'bilinen büyüler':'her uzun dinlenmede hazırlanır')+(x.c==='wizard'?' · spellbook’taki büyüleri işaretle':'')+'</p>';
   if(auto.length)h+='<h3>Hep hazır ('+subName(x)+')</h3>'+auto.map(s=>'<span class="chip sel">'+esc(s)+'</span>').join('');
   if(cm)h+='<h3>Cantrip’ler <span class="mute">('+cants.length+'/'+cm+')</span></h3>'+listFor(x,0).map(s=>'<button class="chip'+(cants.includes(s)?' sel':'')+'" data-cant="'+x.c+'|'+esc(s)+'">'+esc(s)+'</button>').join('');
   const extra=x.c==='warlock'&&x.l>=11?[6,7,8,9].filter(l=>x.l>=[0,0,0,0,0,0,11,13,15,17][l]):[];
@@ -837,10 +840,10 @@ function addModal(kind){let opts='';
  if(kind==='lib'){if(!lib.filter(x=>x.kind==='item').length){openM('<h2>Kitaplık boş</h2><p>Kitaplık sekmesinden önce eşya ekle (ör. Griffon’s Saddlebag ya da homebrew eşyaların).</p><button class="btn" data-m="close">Tamam</button>');return}opts=lib.filter(x=>x.kind==='item').map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join('')}
  openM('<h2>Ekle</h2>'+(kind==='gear'?'<label class="fl">Ad</label><input id="mName"><label class="fl">Adet</label><input id="mQty" type="number" value="1">':'<select id="mSel">'+opts+'</select>')+(kind==='firearm'?'<p class="mute">Renaissance ve Modern ateşli silahlar (DMG). Mühimmatı Ekipman olarak ekle.</p>':'')+'<div class="row" style="margin-top:14px"><button class="btn p" data-m="add" data-k="'+kind+'">Ekle</button><button class="btn" data-m="close">Vazgeç</button></div>')}
 function editItemModal(id){const it=cur.inv.find(i=>i.id===id);if(!it)return;
- openM('<h2>Eşyayı düzenle</h2><label class="fl">Ad</label><input id="eName" value="'+esc(it.name)+'"><div class="grid3"><div><label class="fl">Adet</label><input id="eQty" type="number" value="'+esc(it.qty||1)+'"></div><div><label class="fl">AC bonus</label><input id="eAc" type="number" value="'+esc(it.acB||0)+'"></div><div><label class="fl">Save bonus</label><input id="eSv" type="number" value="'+esc(it.svB||0)+'"></div><div><label class="fl">Saldırı +</label><input id="eAt" type="number" value="'+esc(it.atkB||0)+'"></div><div><label class="fl">Hasar +</label><input id="eDm" type="number" value="'+esc(it.dmgB||0)+'"></div><div><label class="fl">Büyü saldırı +</label><input id="eSp" type="number" value="'+esc(it.spB||0)+'"></div><div><label class="fl">Charge (maks)</label><input id="eCh" type="number" value="'+esc(it.chMax||0)+'"></div></div><div class="li"><span class="n">Attunement gerektirir <span class="mute">(bonuslar sadece attune olunca çalışır)</span></span><input type="checkbox" id="eRq" style="width:24px;height:24px"'+(it.reqAtt?' checked':'')+'></div>'+(it.kind==='weapon'?'<div class="li"><span class="n">Büyülü silah</span><input type="checkbox" id="eMg" style="width:24px;height:24px"'+(it.magic?' checked':'')+'></div><div class="li"><span class="n">INT ile saldır (Battle Ready, Hex Warrior vb.)</span><input type="checkbox" id="eInt" style="width:24px;height:24px"'+(it.useInt?' checked':'')+'></div>':'')+'<label class="fl">Açıklama</label><textarea id="eDesc" rows="3">'+esc(it.desc||'')+'</textarea><div class="row" style="margin-top:14px"><button class="btn p" data-m="saveit" data-id="'+esc(id)+'">Kaydet</button><button class="btn r" data-m="delit" data-id="'+esc(id)+'">Sil</button><button class="btn" data-m="close">Vazgeç</button></div>')}
+ openM('<h2>Eşyayı düzenle</h2><label class="fl">Ad</label><input id="eName" value="'+esc(it.name)+'"><div class="grid3"><div><label class="fl">Adet</label><input id="eQty" type="number" value="'+esc(it.qty||1)+'"></div><div><label class="fl">AC bonus</label><input id="eAc" type="number" value="'+esc(it.acB||0)+'"></div><div><label class="fl">Save bonus</label><input id="eSv" type="number" value="'+esc(it.svB||0)+'"></div><div><label class="fl">Saldırı +</label><input id="eAt" type="number" value="'+esc(it.atkB||0)+'"></div><div><label class="fl">Hasar +</label><input id="eDm" type="number" value="'+esc(it.dmgB||0)+'"></div><div><label class="fl">Büyü saldırı +</label><input id="eSp" type="number" value="'+esc(it.spB||0)+'"></div><div><label class="fl">Charge (maks)</label><input id="eCh" type="number" value="'+esc(it.chMax||0)+'"></div></div><div class="li"><span class="n">Attunement gerektirir <span class="mute">(bonuslar sadece attune olunca çalışır)</span></span><input type="checkbox" id="eRq" style="width:24px;height:24px"'+(it.reqAtt?' checked':'')+'></div>'+(it.kind==='weapon'?'<div class="li"><span class="n">Büyülü silah</span><input type="checkbox" id="eMg" style="width:24px;height:24px"'+(it.magic?' checked':'')+'></div><div class="grid2"><div><label class="fl">Saldırı/hasar yeteneği</label><select id="eAb"><option value="">Otomatik</option>'+AB.map(a=>'<option value="'+a+'"'+((it.abil||(it.useInt?'int':''))===a?' selected':'')+'>'+ABN[a]+' ('+ABT[a]+')</option>').join('')+'</select></div><div><label class="fl">Yeterlilik</label><select id="ePf"><option value="">Otomatik</option><option value="1"'+(it.profOv==='1'?' selected':'')+'>Var</option><option value="0"'+(it.profOv==='0'?' selected':'')+'>Yok</option></select></div></div><p class="mute">Saldırı = yetenek modu + (yeterliysen) PB + bonuslar. Hasar = yetenek modu + bonuslar.</p>':'')+'<label class="fl">Açıklama</label><textarea id="eDesc" rows="3">'+esc(it.desc||'')+'</textarea><div class="row" style="margin-top:14px"><button class="btn p" data-m="saveit" data-id="'+esc(id)+'">Kaydet</button><button class="btn r" data-m="delit" data-id="'+esc(id)+'">Sil</button><button class="btn" data-m="close">Vazgeç</button></div>')}
 
 /* ================= SINIFLAR (REFERANS) ================= */
-function renderRef(){const C=CL[refCls],my=lvOf(cur,refCls);
+function renderRef(){const C=CL[refCls],my=cur?lvOf(cur,refCls):0;
  let h='<div class="card"><h2>Sınıf rehberi</h2><div class="row">'+CLK.map(k=>'<button class="chip'+(k===refCls?' sel':'')+'" data-ref="'+k+'">'+CL[k].n+'</button>').join('')+'</div></div>';
  h+='<div class="card"><h2>'+C.n+'</h2><p class="mute">Hit Die d'+C.hd+' · Save: '+C.sv.map(a=>ABN[a]).join(', ')+' · Skill: '+C.sk[0]+' ('+(C.sk[1].length===18?'herhangi':C.sk[1].map(k=>SK.find(s=>s[0]===k)[1]).join(', '))+')<br>Zırh: '+C.ar+' · Silah: '+C.wp.join(', ')+(C.cast?'<br>Büyü: '+ABN[C.cast.ab]+', '+({full:'tam caster',half:'yarım caster',art:'yarım caster (yukarı yuvarlanır)',pact:'Pact Magic'})[C.cast.type]+', '+(C.cast.kind==='known'?'bilinen':'hazırlanan'):'')+'</p>';
  const st=l=>{if(!C.cast)return'';const t=C.cast.type;if(t==='pact'){const p=pactInfo(l);return p.n+'×'+p.lv+'.'}const lv=t==='full'?l:(t==='half'&&l<2)?0:Math.ceil(l/2);return(FULL[lv]||[]).join('/')||'—'};
@@ -863,7 +866,7 @@ function libModal(kind){openM('<h2>Yeni '+({item:'eşya',spell:'büyü',infusion
 
 
 /* ================= PARTİ ================= */
-let party=null,unsubP=null,members=[],pState='idle',canWrite=null,pTimer=null,pBusy=false,pAgain=false,pLoadT=null,initOrder=null;
+let pSeenSelf=false,party=null,unsubP=null,members=[],pState='idle',canWrite=null,pTimer=null,pBusy=false,pAgain=false,pLoadT=null,initOrder=null;
 const CODE_CH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const newCode=()=>Array.from({length:6},()=>CODE_CH[Math.floor(Math.random()*CODE_CH.length)]).join('');
 const isView=v=>{const o=document.querySelector('.view.on');return o&&o.id==='v-'+v};
@@ -873,14 +876,15 @@ async function partyWrite(){if(!party||!db||!uid)return;if(pBusy){pAgain=true;re
  try{await db.doc('party/'+uid).set({code:party.code,role:party.role,name:String(party.name||'').slice(0,40),chars:chars.filter(x=>party.share.includes(x.id)).map(shareBody),at:Date.now()});if(pState!=='loading'&&pState!=='slow')pState='ok'}
  catch(e){pState=/invalid_argument|permission-denied/.test((e&&e.code)||'')?'denied':'err'}
  pBusy=false;if(pAgain){pAgain=false;partyWrite()}partyRefresh()}
-function partySub(){if(unsubP){try{unsubP()}catch(e){}unsubP=null}members=[];if(!party||!db)return;if(pState!=='denied')pState='loading';
+function partySub(){if(unsubP){try{unsubP()}catch(e){}unsubP=null}members=[];pSeenSelf=false;if(!party||!db)return;if(pState!=='denied')pState='loading';
  clearTimeout(pLoadT);pLoadT=setTimeout(()=>{if(pState==='loading'){pState='slow';if(isView('party'))renderParty()}},10000);
- try{unsubP=db.collection('party').where('code','==',party.code).onSnapshot(s=>{if(!s.metadata.fromCache){clearTimeout(pLoadT);if(pState==='loading'||pState==='slow')pState='ok'}members=s.docs.map(d=>Object.assign({},d.data()||{},{id:d.id}));partyRefresh()},e=>{clearTimeout(pLoadT);pState=/invalid_argument|permission-denied/.test((e&&e.code)||'')?'denied':'err';if(isView('party'))renderParty()})}catch(e){pState='err'}if(typeof sb!=='undefined'&&sb&&fbUser)setTimeout(notesSub,800)}
+ try{unsubP=db.collection('party').where('code','==',party.code).onSnapshot(s=>{if(!s.metadata.fromCache){clearTimeout(pLoadT);if(pState==='loading'||pState==='slow')pState='ok'}members=s.docs.map(d=>Object.assign({},d.data()||{},{id:d.id}));if(!s.metadata.fromCache&&party){if(members.some(m=>m.id===uid))pSeenSelf=true;else if(pSeenSelf&&!pBusy){kickedOut();return}}partyRefresh()},e=>{clearTimeout(pLoadT);pState=/invalid_argument|permission-denied/.test((e&&e.code)||'')?'denied':'err';if(isView('party'))renderParty()})}catch(e){pState='err'}if(typeof sb!=='undefined'&&sb&&fbUser)setTimeout(notesSub,800)}
+function kickedOut(){const code=party&&party.code;party=null;if(unsubP){try{unsubP()}catch(e){}unsubP=null}members=[];initOrder=null;try{notesStop();notes=[]}catch(e){}clearTimeout(pTimer);saveLocal();if(isView('party'))renderParty();show('Partiden çıkarıldın',code||'—','Kodla yeniden katılabilirsin')}
 function cleanChar(o){try{if(!o||typeof o!=='object'||!o.base||typeof o.base!=='object')return null;const x=migrate(JSON.parse(JSON.stringify(o)));
  x.classes=(Array.isArray(x.classes)?x.classes:[]).filter(y=>y&&CL[y.c]).map(y=>({c:y.c,l:Math.max(1,Math.min(20,Math.floor(+y.l)||1)),s:typeof y.s==='string'?y.s:'',sn:String(y.sn||'').slice(0,60)}));if(!x.classes.length)return null;
  AB.forEach(a=>{x.base[a]=+x.base[a]||10;x.asi=x.asi&&typeof x.asi==='object'?x.asi:{};x.asi[a]=+x.asi[a]||0});if(!RACES[x.race])x.race='custom';
  ['inv','conds','infused','infKnown','elixirs','arc'].forEach(k=>{if(!Array.isArray(x[k]))x[k]=[]});x.inv=x.inv.filter(i=>i&&typeof i==='object');x.conds=x.conds.map(String);
- ['skills','res','prep','cants','hd','misc','choices'].forEach(k=>{if(!x[k]||typeof x[k]!=='object'||Array.isArray(x[k]))x[k]={}});if(!Array.isArray(x.slots))x.slots=[0,0,0,0,0,0,0,0,0];
+ ['skills','res','prep','cants','hd','misc','choices','spellCfg'].forEach(k=>{if(!x[k]||typeof x[k]!=='object'||Array.isArray(x[k]))x[k]={}});if(!Array.isArray(x.slots))x.slots=[0,0,0,0,0,0,0,0,0];
  x.hp=x.hp==null?null:+x.hp;if(isNaN(x.hp))x.hp=null;x.temp=+x.temp||0;x.ds=+x.ds||0;x.df=+x.df||0;x.pact=+x.pact||0;x.name=String(x.name||'?').slice(0,60);x.bg=String(x.bg||'');return x}catch(e){return null}}
 function memberChars(m){if(m.id===uid)return chars.filter(x=>party.share.includes(x.id));return(Array.isArray(m.chars)?m.chars:[]).map(cleanChar).filter(Boolean)}
 function allPartyChars(){const out=[];members.forEach(m=>memberChars(m).forEach(c=>out.push({c,m})));if(party&&!members.some(m=>m.id===uid))chars.filter(x=>party.share.includes(x.id)).forEach(c=>out.push({c,m:{id:uid,name:party.name,role:party.role}}));return out}
@@ -891,7 +895,7 @@ function pcard(c,m){const mx=hpMax(c),hp=c.hp==null?mx:c.hp,pct=Math.max(0,Math.
  '<div class="pstats"><div><b>'+acCalc(c)+'</b><span>AC</span></div><div><b>'+sgn(initVal(c))+'</b><span>İnisiyatif</span></div><div><b>'+(10+skillVal(c,'perception','wis'))+'</b><span>Pasif Algı</span></div><div><b>'+((RACES[c.race]||RACES.custom).sp+speedBonus(c))+'</b><span>Hız</span></div></div>'+
  (c.conds.length?'<div style="margin-top:6px">'+c.conds.map(k=>'<span class="chip on">'+esc(k)+'</span>').join('')+'</div>':'')+(slots?'<p class="mute" style="margin:6px 0 0">Slot: '+slots+'</p>':'')+'</div>'}
 function summaryHTML(){const list=allPartyChars();if(!list.length)return'';return '<div class="card"><h2>Parti özeti</h2><div class="scroll"><table><thead><tr><th style="text-align:start">Karakter</th><th>HP</th><th>AC</th><th>P.Algı</th><th>P.Sezgi</th><th>P.Araştırma</th></tr></thead><tbody>'+list.map(({c})=>{const mx=hpMax(c),hp=c.hp==null?mx:c.hp;return'<tr><td style="text-align:start">'+esc(c.name)+'</td><td>'+hp+'/'+mx+'</td><td>'+acCalc(c)+'</td><td>'+(10+skillVal(c,'perception','wis'))+'</td><td>'+(10+skillVal(c,'insight','wis'))+'</td><td>'+(10+skillVal(c,'investigation','int'))+'</td></tr>'}).join('')+'</tbody></table></div><div class="row" style="margin-top:10px"><button class="btn b" data-a="pinit">Herkes için inisiyatif at</button></div>'+(initOrder?'<h3>İnisiyatif sırası</h3>'+initOrder.map((x,i)=>'<div class="li"><span class="dot on">'+(i+1)+'</span><span class="n">'+esc(x.n)+' <span class="mute">d20 '+x.r+' '+sgn(x.b)+'</span></span><span class="v">'+x.t+'</span></div>').join(''):'')+'</div>'}
-function membersHTML(){const ms=members.slice();if(!ms.some(m=>m.id===uid))ms.push({id:uid,name:party.name,role:party.role});ms.sort((a,b)=>(b.role==='gm')-(a.role==='gm')||(a.id===uid?-1:b.id===uid?1:0));return ms.map(m=>{const cs=memberChars(m);return'<div class="card"><h2>'+esc(m.name||'İsimsiz')+(m.role==='gm'?' <span class="tag">GM</span>':' <span class="tag t">Oyuncu</span>')+(m.id===uid?' <span class="mute">(sen)</span>':'')+'</h2>'+(cs.length?cs.map(c=>pcard(c,m)).join(''):'<p class="mute">'+(m.role==='gm'?'GM':'Henüz karakter paylaşmadı.')+'</p>')+'</div>'}).join('')}
+function membersHTML(){const ms=members.slice();if(!ms.some(m=>m.id===uid))ms.push({id:uid,name:party.name,role:party.role});ms.sort((a,b)=>(b.role==='gm')-(a.role==='gm')||(a.id===uid?-1:b.id===uid?1:0));return ms.map(m=>{const cs=memberChars(m);return'<div class="card"><h2>'+esc(m.name||'İsimsiz')+(m.role==='gm'?' <span class="tag">GM</span>':' <span class="tag t">Oyuncu</span>')+(m.id===uid?' <span class="mute">(sen)</span>':(typeof sb!=='undefined'&&sb&&fbUser?' <button class="btn sm r" style="float:right;font-family:inherit" data-kick="'+esc(m.id)+'">Çıkar</button>':''))+'</h2>'+(cs.length?cs.map(c=>pcard(c,m)).join(''):'<p class="mute">'+(m.role==='gm'?'GM':'Henüz karakter paylaşmadı.')+'</p>')+'</div>'}).join('')}
 /* ================= PARTİ NOTLARI (Supabase) ================= */
 let notes=[],notesUnsub=null,noteFilter='open',noteDraft='',noteCat='genel',notesErr='',notesLoad=null;
 const NCAT={genel:'Genel',gorev:'Görev',npc:'NPC',yer:'Yer',esya:'Eşya',ipucu:'İpucu'};
@@ -930,7 +934,7 @@ function renderParty(){const el=$('#v-party');if(!el)return;let h='';
  el.innerHTML=h}
 function partyView(mid,cid){const m=members.find(x=>x.id===mid)||{id:uid};const c=memberChars(m).find(x=>x.id===cid);if(!c)return;
  const R=resources(c);const ws=[{id:'_u',name:'Unarmed Strike',unarmed:true}].concat(c.inv.filter(i=>i.kind==='weapon'));
- const sp=c.classes.filter(x=>CL[x.c].cast).map(x=>{const a=(c.prep[x.c]||[]).concat(alwaysSpells(c,x)),k=(c.cants[x.c]||[]);return(a.length||k.length)?'<p><b>'+CL[x.c].n+'</b> · DC '+(8+pb(c)+mod(c,CL[x.c].cast.ab))+'<br><span class="mute">'+esc(k.concat(a).join(', '))+'</span></p>':''}).join('');
+ const sp=c.classes.filter(x=>CL[x.c].cast).map(x=>{const a=(c.prep[x.c]||[]).concat(alwaysSpells(c,x)),k=(c.cants[x.c]||[]);return(a.length||k.length)?'<p><b>'+CL[x.c].n+'</b> · DC '+(8+pb(c)+mod(c,castAb(c,x))+(+scfg(c,x).dc||0))+'<br><span class="mute">'+esc(k.concat(a).join(', '))+'</span></p>':''}).join('');
  openM('<h2>'+esc(c.name)+'</h2><p class="mute">'+esc((RACES[c.race]||RACES.custom).n+' · '+className(c)+(c.bg?' · '+c.bg:''))+' · PB '+sgn(pb(c))+'</p>'+
  '<div class="grid3">'+AB.map(a=>'<div class="ab"><div class="k">'+ABN[a]+'</div><div class="m">'+sgn(mod(c,a))+'</div><div class="s">'+score(c,a)+' · save '+sgn(saveVal(c,a))+'</div></div>').join('')+'</div>'+
  '<h3>Beceriler</h3><p>'+(SK.filter(([k])=>c.skills[k]).map(([k,n,a])=>esc(n)+' '+sgn(skillVal(c,k,a))+(c.skills[k]===2?' (E)':'')).join(' · ')||'<span class="mute">—</span>')+'</p>'+
@@ -939,8 +943,10 @@ function partyView(mid,cid){const m=members.find(x=>x.id===mid)||{id:uid};const 
  (sp?'<h3>Büyüler</h3>'+sp:'')+(c.infused.length?'<h3>Aktif infusion’lar</h3><p>'+esc(c.infused.map(x=>x.inf).join(', '))+'</p>':'')+
  '<h3>Envanter</h3><p>'+(c.inv.map(i=>esc(i.name)+((+i.qty||1)>1?' ×'+(+i.qty):'')+(i.att?' (A)':'')).join(', ')||'<span class="mute">Boş</span>')+'</p>'+
  (choicesFor(c).some(g=>g.sel.length)?'<h3>Sınıf seçimleri</h3><p>'+choicesFor(c).filter(g=>g.sel.length).map(g=>'<b>'+esc(g.t)+':</b> '+esc(g.sel.join(', '))).join('<br>')+'</p>':'')+'<h3>Özellikler</h3><p class="mute">'+c.classes.map(x=>{const C=CL[x.c],S=C.subs[x.s];return C.f.filter(f=>f[0]<=x.l).map(f=>f[1]).concat(S?S.f.filter(f=>f[0]<=x.l).map(f=>f[1]):[]).join(', ')}).join(' · ')+'</p><button class="btn" data-m="close" style="margin-top:10px">Kapat</button>')}
-function partyJoin(code,create){const name=($('#pName').value||'').trim()||'Oyuncu',role=$('#pRole').value==='gm'?'gm':'player';party={code,role,name,share:role==='gm'?[]:[cur.id]};pState='idle';saveLocal();partyWrite();partySub();renderParty();show(create?'Parti kuruldu':'Partiye katıldın',code,create?'Kodu oyuncularına ver':'')}
+function partyJoin(code,create){const name=($('#pName').value||'').trim()||'Oyuncu',role=$('#pRole').value==='gm'?'gm':'player';party={code,role,name,share:role==='gm'||!cur?[]:[cur.id]};pState='idle';saveLocal();partyWrite();partySub();renderParty();show(create?'Parti kuruldu':'Partiye katıldın',code,create?'Kodu oyuncularına ver':'')}
 
+function spellCfgModal(k){const c=cur,x=c.classes.find(y=>y.c===k);if(!x)return;const cf=scfg(c,x),def=CL[k].cast.ab;
+ openM('<h2>'+CL[k].n+' büyü ayarları</h2><p class="mute">Save DC = 8 + PB + yetenek modu + ek DC. Büyü saldırısı = PB + yetenek modu + eşya bonusları + ek saldırı.</p><label class="fl">Büyü yeteneği</label><select id="scAb">'+AB.map(a=>'<option value="'+a+'"'+(castAb(c,x)===a?' selected':'')+'>'+ABN[a]+' ('+ABT[a]+')'+(a===def?' · sınıfın varsayılanı':'')+'</option>').join('')+'</select><div class="grid2"><div><label class="fl">Ek save DC</label><input id="scDc" type="number" inputmode="numeric" value="'+esc(+cf.dc||0)+'"></div><div><label class="fl">Ek büyü saldırısı</label><input id="scAt" type="number" inputmode="numeric" value="'+esc(+cf.atk||0)+'"></div></div><p class="mute">Örnek: Robe of the Archmagi ya da Rod of the Pact Keeper için ek DC.</p><div class="row" style="margin-top:12px"><button class="btn p" data-m="scsave" data-k="'+k+'">Kaydet</button><button class="btn" data-m="screset" data-k="'+k+'">Varsayılana dön</button><button class="btn" data-m="close">Vazgeç</button></div>')}
 function chooseModal(id){const c=cur,g=choicesFor(c).find(x=>x.id===id);if(!g)return;const L=lvOf(c,g.k);
  openM('<h2>'+esc(g.t)+'</h2><p class="mute">'+CL[g.k].n+' '+L+' · en fazla '+g.max+' seçim · seçili: <b>'+g.sel.length+'</b></p>'+g.opts.map(o=>{const lvOk=!o[2]||L>=o[2],pre=!o[3]||hasChoice(c,'boon',o[3])||(String(o[3]).startsWith('Eldritch')&&(c.cants.warlock||[]).includes('Eldritch Blast'));const on=g.sel.includes(o[0]);const ok=lvOk&&pre;
   return'<div class="li" style="align-items:flex-start'+(ok||on?'':';opacity:.5')+'"><button class="dot'+(on?' on':'')+'" data-chopt="'+esc(id)+'|'+esc(o[0])+'"'+(ok||on?'':' disabled')+'></button><span class="n"><b>'+esc(o[0])+'</b>'+(o[2]?'<span class="tag">Sv '+o[2]+'</span>':'')+(o[3]?'<span class="tag t">'+esc(o[3])+'</span>':'')+'<br><span class="mute">'+esc(o[1])+'</span></span></div>'}).join('')+'<button class="btn p" data-m="close" style="margin-top:12px">Tamam</button>')}
@@ -957,12 +963,14 @@ function editModal(isNew){const c=isNew?blank():cur;editModal.c=c;editModal.isNe
 function stdArray(){const k=CL[$('.crow .cC').value];const ord={barbarian:['str','con','dex','wis','cha','int'],bard:['cha','dex','con','wis','int','str'],cleric:['wis','con','str','dex','cha','int'],druid:['wis','con','dex','int','cha','str'],fighter:['str','con','dex','wis','int','cha'],monk:['dex','wis','con','str','int','cha'],paladin:['str','cha','con','wis','dex','int'],ranger:['dex','wis','con','str','int','cha'],rogue:['dex','con','int','wis','cha','str'],sorcerer:['cha','con','dex','wis','int','str'],warlock:['cha','con','dex','wis','int','str'],wizard:['int','con','dex','wis','cha','str'],artificer:['int','con','dex','wis','cha','str']}[$('.crow .cC').value]||AB;[15,14,13,12,10,8].forEach((v,i)=>$('#b_'+ord[i]).value=v);$('#modalIn').oninput()}
 
 /* ================= OLAYLAR ================= */
-const VIEWS={sheet:renderSheet,spells:renderSpells,infuse:renderInfuse,gear:renderGear,ref:renderRef,lib:renderLib,party:()=>renderParty()};
+function welcomeHTML(){return'<div class="card"><h2>Hoş geldin</h2><p>Henüz karakterin yok. İlk karakterini oluştur; sınıfını, ırkını ve skorlarını seçtikten sonra karakter sayfan hazır olur.</p><div class="row"><button class="btn b" data-a="newc">İlk karakterini oluştur</button>'+(typeof sb!=='undefined'&&sb&&!fbUser?'<button class="btn p" data-a="fbin">Hesabına giriş yap</button>':'')+'<button class="btn" data-a="savem">Yedekten yükle</button></div><p class="mute">Daha önce hesap açtıysan giriş yapınca karakterlerin otomatik gelir. Parti sekmesinden karakter oluşturmadan da partiye katılabilirsin (ör. GM olarak).</p></div>'}
+const needChar=f=>()=>{if(!cur){const v=document.querySelector('.view.on');if(v&&['v-sheet','v-spells','v-infuse','v-gear'].includes(v.id))v.innerHTML=welcomeHTML();['v-sheet','v-spells','v-infuse','v-gear'].forEach(id=>{const e=document.getElementById(id);if(e)e.innerHTML=welcomeHTML()});return}f()};
+const VIEWS={sheet:needChar(renderSheet),spells:needChar(renderSpells),infuse:needChar(renderInfuse),gear:needChar(renderGear),ref:renderRef,lib:renderLib,party:()=>renderParty()};
 function renderAll(){renderHead();Object.values(VIEWS).forEach(f=>f())}
-function rerender(){dirty();VIEWS[document.querySelector('.view.on').id.slice(2)]()}
+function rerender(){if(!cur){VIEWS[document.querySelector('.view.on').id.slice(2)]();return}dirty();VIEWS[document.querySelector('.view.on').id.slice(2)]()}
 function go(v){document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x.dataset.v===v));document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));VIEWS[v]()}
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;go(b.dataset.v);scrollTo(0,0)});
-$('#charSel').addEventListener('change',e=>{cur=chars.find(c=>c.id===e.target.value);saveLocal();refCls=cur.classes[0].c;renderAll();if(document.querySelector('nav button.on').style.display==='none')go('sheet')});
+$('#charSel').addEventListener('change',e=>{cur=chars.find(c=>c.id===e.target.value)||null;if(!cur){renderAll();return}saveLocal();refCls=cur.classes[0].c;renderAll();if(document.querySelector('nav button.on').style.display==='none')go('sheet')});
 $('#newChar').addEventListener('click',()=>editModal(true));
 $('#saveSt').addEventListener('click',saveModal);
 $('#dice').addEventListener('click',()=>{openM('<h2>Zar</h2><div class="grid3">'+[4,6,8,10,12,20,100].map(d=>'<button class="btn" data-m="die" data-d="'+d+'">d'+d+'</button>').join('')+'<button class="btn" data-m="stats">4d6 skor</button></div><label class="fl">Formül</label><div class="row"><input id="dExpr" placeholder="2d6+3" style="flex:1"><button class="btn p" data-m="expr">At</button></div><h3>Geçmiş</h3>'+(rollLog.length?rollLog.map(r=>'<div class="li"><span class="n">'+esc(r.label)+'<br><span class="mute">'+esc(r.det)+' · '+r.t+'</span></span><span class="v">'+esc(r.total)+'</span></div>').join(''):'<p class="mute">Henüz zar atılmadı.</p>')+'<button class="btn" data-m="close" style="margin-top:10px">Kapat</button>')});
@@ -972,14 +980,19 @@ document.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-rd]'
 document.addEventListener('pointerup',()=>clearTimeout(pressT));
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.id==='auP'||e.target.id==='auU')){e.preventDefault();authDo('in')}});
 document.addEventListener('input',e=>{if(e.target.id==='nBody')noteDraft=e.target.value;if(e.target.id==='miQ'){miQ=e.target.value;miRender()}});
-document.addEventListener('change',e=>{const c=cur,t=e.target;if(!c)return;
+document.addEventListener('change',e=>{const c=cur,t=e.target;
+ if(t.id==='pNameE'&&party){party.name=t.value.trim().slice(0,40)||'Oyuncu';saveLocal();partyWrite();return}
+ if(t.id==='pRoleE'&&party){party.role=t.value==='gm'?'gm':'player';saveLocal();partyWrite();return}
+ if(!c)return;
  if(t.id==='fTools'){c.tools=t.value;dirty()}if(t.id==='fLang'){c.lang=t.value;dirty()}if(t.id==='fNotes'){c.notes=t.value;dirty()}
  if(t.id==='pNameE'&&party){party.name=t.value.trim().slice(0,40)||'Oyuncu';saveLocal();partyWrite();return}
  if(t.id==='pRoleE'&&party){party.role=t.value==='gm'?'gm':'player';saveLocal();partyWrite();return}
  if(t.id==='mAc'){c.misc.ac=+t.value||0;dirty()}if(t.id==='mIn'){c.misc.init=+t.value||0;dirty()}if(t.id==='mSp'){c.misc.speed=+t.value||0;dirty()}});
 const toggleUse=(used,i)=>i<used?i:i+1;
 
-document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||!cur)return;const c=cur,d=t.dataset;
+const SAFE_K=['ref','lib','libdel','ncat','nfil','ndone','nedit','ndel','pview','kick','mir','mit'],SAFE_A=['newc','fbin','fbout','savem','pcreate','pjoin','pleave','pcopy','pinit','nadd','libimp','libexp'],SAFE_M=['close','auin','auup','dl','fbcopy','nesave','ndel','die','expr','stats','savechar','std','kickdo'];
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const c=cur,d=t.dataset;
+ if(!cur&&!(SAFE_K.some(k=>d[k]!=null)||SAFE_A.includes(d.a)||SAFE_M.includes(d.m)))return;
  if(d.rollAb){d20(ABT[d.rollAb]+' kontrolü',mod(c,d.rollAb)+(jack(c)?Math.floor(pb(c)/2):0));return}
  if(d.rollSave){d20(ABT[d.rollSave]+' save',saveVal(c,d.rollSave));return}
  if(d.rollSk){const s=SK.find(x=>x[0]===d.rollSk);d20(s[1],skillVal(c,s[0],s[2]));return}
@@ -1012,6 +1025,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||
  if(d.lib){libModal(d.lib);return}
  if(d.libdel){lib=lib.filter(x=>x.id!==d.libdel);save(null);renderLib();return}
  if(d.elx!=null){c.elixirs.splice(+d.elx,1);rerender();return}
+ if(d.kick){const m=members.find(x=>x.id===d.kick);if(m)openM('<h2>'+esc(m.name||'Bu oyuncu')+' partiden çıkarılsın mı?</h2><p>Paylaştığı karakterler partiden kalkar. Parti kodunu bildiği için isterse yeniden katılabilir.</p><div class="row"><button class="btn r" data-m="kickdo" data-id="'+esc(m.id)+'">Çıkar</button><button class="btn" data-m="close">Vazgeç</button></div>');return}
  if(d.pview){const[mid,cid]=d.pview.split('|');partyView(mid,cid);return}
  if(d.pshare){const id=d.pshare;party.share=party.share.includes(id)?party.share.filter(x=>x!==id):party.share.concat(id);saveLocal();partyWrite();renderParty();return}
  if(d.ncat){noteCat=d.ncat;document.querySelectorAll('[data-ncat]').forEach(b=>b.classList.toggle('sel',b.dataset.ncat===noteCat));return}
@@ -1023,6 +1037,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||
  if(d.mit!=null){miT=d.mit;document.querySelectorAll('[data-mit]').forEach(b=>b.classList.toggle('sel',b.dataset.mit===miT));miRender();return}
  if(d.mi!=null){const m=MI[+d.mi];if(!m)return;if(m[5]&&m[5].base&&m[5].base!=='S'&&m[5].base!=='M')miBaseModal(+d.mi);else miAdd(+d.mi,null);return}
  if(d.ich){const[id,dv]=d.ich.split('|');const it=c.inv.find(i=>i.id===id);if(it){it.chUsed=Math.max(0,Math.min(+it.chMax,(+it.chUsed||0)+(+dv)));rerender()}return}
+ if(d.scfg){spellCfgModal(d.scfg);return}
  if(d.choose){chooseModal(d.choose);return}
  if(d.chopt){const i=d.chopt.indexOf('|'),id=d.chopt.slice(0,i),n=d.chopt.slice(i+1);const g=choicesFor(c).find(x=>x.id===id);if(!g)return;let sel=g.sel.slice();if(sel.includes(n))sel=sel.filter(x=>x!==n);else{if(g.max===1)sel=[n];else if(sel.length>=g.max){show('Sınır',g.max,'Önce birini kaldır');return}else sel.push(n)}c.choices[id]=sel;dirty();renderSheet();chooseModal(id);return}
  const a=d.a;
@@ -1039,6 +1054,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||
  if(a==='edit'){editModal(false);return}
  if(a==='savem'){saveModal();return}
  if(a==='nadd'){noteAdd();return}
+ if(a==='newc'){editModal(true);return}
  if(a==='mimodal'){miQ='';miR='';miT='';miModal();return}
  if(a==='goinf'){go('infuse');scrollTo(0,0);return}
  if(a==='fbin'){fbSignIn();return}
@@ -1059,6 +1075,9 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||
  const m=d.m;if(!m)return;
  if(m==='close'){closeM();return}
  if(m==='auin'){authDo('in');return}
+ if(m==='scsave'){c.spellCfg=c.spellCfg||{};const ab=$('#scAb').value;c.spellCfg[d.k]={ab:ab===CL[d.k].cast.ab?'':ab,dc:+$('#scDc').value||0,atk:+$('#scAt').value||0};closeM();rerender();return}
+ if(m==='screset'){if(c.spellCfg)delete c.spellCfg[d.k];closeM();rerender();return}
+ if(m==='kickdo'){closeM();(async()=>{const{error}=await sb.from('party_members').delete().eq('user_id',d.id);if(error)show('Çıkarılamadı','!','');else{members=members.filter(x=>x.id!==d.id);partyRefresh();show('Oyuncu çıkarıldı','✓','')}})();return}
  if(m==='miadd'){miAdd(+d.i,$('#miBase').value);miModal();return}
  if(m==='mimore'){miModal();return}
  if(m==='nesave'){const r=document.querySelector('input[name=neCat]:checked');const body=$('#neBody').value.trim();if(!body)return;closeM();noteUpd(d.id,{body:body.slice(0,2000),cat:r?r.value:'genel'});return}
@@ -1076,7 +1095,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||
   const seen=new Set();const cls=rows.filter(r=>!seen.has(r.c)&&seen.add(r.c));const tot=cls.reduce((s,r)=>s+r.l,0);if(tot>20){show('Toplam seviye',tot,'En fazla 20 olabilir');return}
   x.classes=cls;if(!x.classes.find(y=>y.c==='artificer')){x.infused=[]}
   if(editModal.isNew){x.hp=null;chars.push(x);cur=x}if(x.hp==null||x.hp>hpMax(x))x.hp=hpMax(x);closeM();save(x);renderAll();return}
- if(m==='dodel'){dels.push(c.id);if(party&&party.share.includes(c.id)){party.share=party.share.filter(x=>x!==c.id);partyQueue()}chars=chars.filter(x=>x.id!==c.id);if(db&&uid)try{db.doc('data/users/'+uid+'/'+c.id).delete().catch(()=>{})}catch(e){}save(null);if(!chars.length)chars.push(starter());cur=chars[0];closeM();saveLocal();renderAll();go('sheet');return}
+ if(m==='dodel'){dels.push(c.id);if(party&&party.share.includes(c.id)){party.share=party.share.filter(x=>x!==c.id);partyQueue()}chars=chars.filter(x=>x.id!==c.id);if(db&&uid)try{db.doc('data/users/'+uid+'/'+c.id).delete().catch(()=>{})}catch(e){}save(null);cur=chars[0]||null;closeM();saveLocal();renderAll();go('sheet');return}
  if(m==='copy'){const v=$('#expTxt').value;try{navigator.clipboard.writeText(v).then(()=>show('Kopyalandı','✓',''),()=>show('Kopyalanamadı','!','Metni elle seç'))}catch(err){}return}
  if(m==='imp'){try{const x=JSON.parse($('#expTxt').value);if(!x.base)throw 0;const n=migrate(Object.assign({},x,{id:uidGen()}));chars.push(n);cur=n;closeM();save(n);renderAll();show('İçe aktarıldı','✓',n.name)}catch(err){show('Geçersiz veri','!','')}return}
  if(m==='add'){const k=d.k;let it;
@@ -1086,7 +1105,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||
   else if(k==='replicate'){const v=$('#mSel').value;it={id:uidGen(),kind:'magic',name:v,qty:1,src:'Replicate',desc:'Replicate Magic Item ile üretildi'}}
   else if(k==='lib'){const L2=lib.find(x=>x.id===$('#mSel').value);if(!L2)return;it={id:uidGen(),kind:L2.type==='weapon'?'weapon':L2.type==='armor'?'custom':L2.type==='shield'?'shield':'magic',name:L2.name,qty:1,src:L2.src,desc:L2.desc,acB:+L2.acB||0,atkB:+L2.atkB||0,dmgB:+L2.atkB||0,magic:true,dmg:L2.dice||'1d6',prof:true}}
   c.inv.push(it);closeM();rerender();return}
- if(m==='saveit'){const it=c.inv.find(i=>i.id===d.id);it.name=$('#eName').value;it.qty=+$('#eQty').value||1;it.acB=+$('#eAc').value||0;it.svB=+$('#eSv').value||0;it.atkB=+$('#eAt').value||0;it.dmgB=+$('#eDm').value||0;it.spB=+$('#eSp').value||0;it.chMax=Math.max(0,+$('#eCh').value||0);if(it.chMax&&(+it.chUsed||0)>it.chMax)it.chUsed=it.chMax;it.reqAtt=$('#eRq').checked?1:0;it.desc=$('#eDesc').value;if($('#eMg'))it.magic=$('#eMg').checked;if($('#eInt'))it.useInt=$('#eInt').checked;closeM();rerender();return}
+ if(m==='saveit'){const it=c.inv.find(i=>i.id===d.id);it.name=$('#eName').value;it.qty=+$('#eQty').value||1;it.acB=+$('#eAc').value||0;it.svB=+$('#eSv').value||0;it.atkB=+$('#eAt').value||0;it.dmgB=+$('#eDm').value||0;it.spB=+$('#eSp').value||0;it.chMax=Math.max(0,+$('#eCh').value||0);if(it.chMax&&(+it.chUsed||0)>it.chMax)it.chUsed=it.chMax;it.reqAtt=$('#eRq').checked?1:0;it.desc=$('#eDesc').value;if($('#eMg'))it.magic=$('#eMg').checked;if($('#eAb')){it.abil=$('#eAb').value;it.useInt=false;it.profOv=$('#ePf').value}closeM();rerender();return}
  if(m==='delit'){c.inv=c.inv.filter(i=>i.id!==d.id);c.infused=c.infused.filter(x=>x.item!==d.id);closeM();rerender();return}
  if(m==='doinf'){const inf=$('#mInf').value,item=$('#mItem').value,free=$('#mFree').value.trim();if(c.infused.some(x=>x.inf===inf&&inf!=='Replicate Magic Item')){show('Zaten aktif','!','Aynı infusion iki eşyada olamaz');return}if(c.infused.length>=infMax(c))c.infused.shift();c.infused.push({inf,item,free});closeM();rerender();return}
  if(m==='libsave'){const k=d.k,n=$('#lName').value.trim();if(!n)return;const x={id:uidGen(),kind:k,name:n,src:$('#lSrc').value,desc:$('#lDesc').value};if(k==='item'){x.rar=$('#lRar').value;x.type=$('#lType').value;x.acB=+$('#lAc').value||0;x.atkB=+$('#lAt').value||0;x.dice=$('#lDice').value;x.att=!!$('#lAtt').value}else{x.lvl=+$('#lLvl').value||0;if($('#lCls'))x.cls=$('#lCls').value}lib.push(x);save(null);closeM();renderLib();return}
@@ -1141,13 +1160,12 @@ function accountRow(){if(window.claude)return'';if(fbState==='fail')return'<div 
 /* ================= BAŞLANGIÇ ================= */
 function starter(){const c=blank();c.name='Örnek Savaşçı';c.race='human';c.skills={athletics:1,perception:1};c.inv=[{id:uidGen(),kind:'weapon',name:'Longsword',ref:'Longsword',qty:1,eq:true},{id:uidGen(),kind:'weapon',name:'Longbow',ref:'Longbow',qty:1,eq:true},{id:uidGen(),kind:'armor',name:'Chain Mail',ref:'Chain Mail',qty:1,eq:true},{id:uidGen(),kind:'shield',name:'Shield',ref:'Shield',qty:1,eq:true},{id:uidGen(),kind:'gear',name:'Arrows',qty:20},{id:uidGen(),kind:'gear',name:'Explorer’s pack',qty:1}];c.notes='Örnek karakter — düzenle ya da “+ Yeni” ile kendi karakterini oluştur.';c.sample=true;c.hp=hpMax(c);return c}
 {const j=lsRead();if(j)mergeIn(j)}
-if(!chars.length)chars.push(starter());
-cur=cur||chars[0];refCls=cur.classes[0].c;
+cur=cur||chars[0]||null;if(cur)refCls=cur.classes[0].c;
 renderAll();status();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}
 (async()=>{const j=await idbGet();if(j&&mergeIn(j))renderAll();saveLocal()})();
 async function cloudStart(d,id,cw){try{uid=id;db=d;canWrite=cw;status();
- try{if(!party){const ps=await db.doc('party/'+uid).get();if(ps.exists){const v=ps.data()||{};if(v.code)party={code:String(v.code).slice(0,6),role:v.role==='gm'?'gm':'player',name:String(v.name||''),share:(Array.isArray(v.chars)?v.chars:[]).map(x=>x&&x.id).filter(Boolean)}}}else if(canWrite!==false)partyWrite();if(party)partySub()}catch(e){}
+ try{if(!party){const ps=await db.doc('party/'+uid).get();if(ps.exists){const v=ps.data()||{};if(v.code)party={code:String(v.code).slice(0,6),role:v.role==='gm'?'gm':'player',name:String(v.name||''),share:(Array.isArray(v.chars)?v.chars:[]).map(x=>x&&x.id).filter(Boolean)}}}else if(canWrite!==false){const ps=await db.doc('party/'+uid).get();if(ps.exists)partyWrite();else{const code=party.code;party=null;saveLocal();show('Parti üyeliğin bitmiş',code,'Partiden çıkarılmış ya da ayrılmışsın')}}if(party)partySub()}catch(e){}
  if(isView('party'))renderParty();
  const snap=await db.collection('data/users/'+uid).get();if(snap.metadata&&snap.metadata.fromCache&&!snap.docs.length)return;
  const remote=[];let rlib=[],rdels=[];snap.docs.forEach(s=>{const v=s.data();if(s.id==='_library'){rlib=(v&&v.items)||[];rdels=(v&&v.dels)||[]}else if(v&&v.base)remote.push(v)});
