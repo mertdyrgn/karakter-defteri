@@ -6,7 +6,7 @@ kuralları supabase/schema.sql ile aynı mantıkla burada uygulanır.
 """
 import copy, random, string, datetime
 
-TABLES = ['characters', 'party_members', 'party_notes', 'parties', 'party_dms', 'dm_combat', 'combat_public']
+TABLES = ['characters', 'party_members', 'party_notes', 'parties', 'party_dms', 'dm_combat', 'combat_public', 'dm_events']
 
 
 class MockSupabase:
@@ -32,6 +32,7 @@ class MockSupabase:
 
     def member_gone(self, code, user):
         self.t['party_dms'] = [d for d in self.t['party_dms'] if not (d['code'] == code and d['user_id'] == user)]
+        self.t['dm_events'] = [e for e in self.t['dm_events'] if not (e['code'] == code and (e['to_user'] == user or e['from_dm'] == user))]
         self.cleanup_dm(code, user)
 
     def in_use(self, code):
@@ -50,6 +51,8 @@ class MockSupabase:
             return [r for r in rows if r['dm'] == me or (c and r['code'] == c)]
         if table == 'party_dms':
             return [r for r in rows if r['user_id'] == me or (c and r['code'] == c)]
+        if table == 'dm_events':
+            return [r for r in rows if r['to_user'] == me or r['from_dm'] == me]
         if table == 'dm_combat':
             return [r for r in rows if r['dm'] == me and self.is_dm(me, r['code'])]
         if table == 'combat_public':
@@ -128,6 +131,12 @@ class MockSupabase:
                 if row.get('dm') != me or any(x['code'] == row['code'] for x in self.t['parties']) or (
                         self.in_use(row['code']) and row['code'] != self.my_code(me)):
                     return denied
+            elif table == 'dm_events':
+                if row.get('from_dm') != me or not self.is_dm(me, row['code']) or not any(m['code'] == row['code'] and m['user_id'] == row.get('to_user') for m in self.t['party_members']):
+                    return denied
+                row.setdefault('id', 'e' + ''.join(random.choices(string.ascii_lowercase + string.digits, k=10)))
+                row.setdefault('done', False)
+                row.setdefault('created_at', datetime.datetime.utcnow().isoformat() + 'Z')
             elif table == 'party_dms':
                 if row.get('user_id') != me or row.get('is_owner') or row.get('code') != self.my_code(me) or self.is_dm(me, row['code']):
                     return denied
@@ -148,6 +157,10 @@ class MockSupabase:
         if op == 'update':
             if table == 'party_members' and any(r['user_id'] != me for r in rows):
                 return denied
+            if table == 'dm_events':
+                if any(r['to_user'] != me for r in rows):
+                    return denied
+                row = {k: v for k, v in row.items() if k in ('done', 'result')}
             if table == 'party_notes':
                 row = {k: v for k, v in row.items() if k not in ('author', 'code', 'created_at')}
             keys = {self.key(table, r) for r in rows}

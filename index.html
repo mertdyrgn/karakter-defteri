@@ -820,7 +820,7 @@ function renderSheet(){const c=cur;const r=RACES[c.race]||RACES.custom;
  h+='<div class="row" style="margin-top:10px"><span class="mute">Zar modu:</span>'+[[-1,'Dezavantaj'],[0,'Normal'],[1,'Avantaj']].map(x=>'<button class="btn sm'+(adv===x[0]?' p':'')+'" data-adv="'+x[0]+'">'+x[1]+'</button>').join('')+'<button class="btn sm" data-rk="check|dex" data-r20="İnisiyatif|'+initVal(c)+'">İnisiyatif at '+sgn(initVal(c))+'</button></div><p class="mute" style="margin:4px 0 0">Yetenek kontrolü için üstteki skorlara dokun.</p>';
  h+='<h3 id="condsH">Durumlar</h3><div>'+CONDS.filter(k=>k!=='Exhaustion').map(k=>'<button class="chip'+(c.conds.includes(k)?' on':'')+'" data-cond="'+k+'">'+k+'</button>').join('')+'</div>'+
  '<div class="li" style="margin-top:6px"><span class="n"><b>Exhaustion</b> <span class="mute">'+(exhLv(c)?'seviye '+exhLv(c)+': '+EXH.slice(1,exhLv(c)+1).join(' · '):'yok')+'</span></span><div class="pool"><button class="btn sm" data-exh="-1" aria-label="Exhaustion azalt">−</button><b style="min-width:28px">'+exhLv(c)+'</b><button class="btn sm" data-exh="1" aria-label="Exhaustion artır">+</button></div></div>'+
- (c.conds.length?'<div class="mute" style="margin-top:6px">'+c.conds.filter(k=>COND_FX[k]).map(k=>'<b>'+esc(k)+':</b> '+COND_FX[k].note).join('<br>')+'<br><i>Zar etkileri otomatik uygulanır.</i></div>':'')+(exhLv(c)>=6?'<p style="color:var(--red);font-weight:700">Exhaustion 6: karakter ölür.</p>':'')+'</div>';
+ (c.conds.length?'<div class="mute" style="margin-top:6px">'+c.conds.filter(k=>COND_FX[k]).map(k=>'<b>'+esc(k)+':</b> '+COND_FX[k].note).join('<br>')+'<br><i>Zar etkileri otomatik uygulanır.</i></div>':'')+(exhLv(c)>=6?'<p style="color:var(--red);font-weight:700">Exhaustion 6: karakter ölür.</p>':'')+dmLogHTML(c)+'</div>';
  const sp2=saveProf(c);
  h+='<div class="card"><h2>Kurtarma Zarları</h2>'+AB.map(a=>'<div class="li"><span class="dot'+(sp2.has(a)?' on':'')+'"></span><span class="n">'+ABT[a]+'</span><button class="btn sm" data-roll-save="'+a+'">'+sgn(saveVal(c,a))+'</button></div>').join('')+'</div>';
  const ck=CL[c.classes[0].c].sk;
@@ -948,8 +948,8 @@ async function partyWrite(){if(!party||!db||!uid)return;if(pBusy){pAgain=true;re
  pBusy=false;if(pAgain){pAgain=false;partyWrite()}partyRefresh()}
 function partySub(){if(unsubP){try{unsubP()}catch(e){}unsubP=null}members=[];pSeenSelf=false;if(!party||!db)return;if(pState!=='denied')pState='loading';
  clearTimeout(pLoadT);pLoadT=setTimeout(()=>{if(pState==='loading'){pState='slow';if(isView('party'))renderParty()}},10000);
- try{unsubP=db.collection('party').where('code','==',party.code).onSnapshot(s=>{if(!s.metadata.fromCache){clearTimeout(pLoadT);if(pState==='loading'||pState==='slow')pState='ok'}members=s.docs.map(d=>Object.assign({},d.data()||{},{id:d.id}));if(sbMode()){clearTimeout(window.__dmT);window.__dmT=setTimeout(()=>loadPartyDM().then(()=>{if(isView('party')){if(isDM()&&dmView)dmRefresh();else if(!isDM()&&dmView){dmView=false;renderParty()}else partyRefresh()}}),400)}if(!s.metadata.fromCache&&party){if(members.some(m=>m.id===uid))pSeenSelf=true;else if(pSeenSelf&&!pBusy){kickedOut();return}}partyRefresh()},e=>{clearTimeout(pLoadT);pState=/invalid_argument|permission-denied/.test((e&&e.code)||'')?'denied':'err';if(isView('party'))renderParty()})}catch(e){pState='err'}if(typeof sb!=='undefined'&&sb&&fbUser){setTimeout(notesSub,800);setTimeout(()=>{loadPartyDM().then(()=>{if(isView('party'))renderParty()});combatSub()},900)}}
-function kickedOut(){const code=party&&party.code;party=null;combatStop();partyDMs=[];combat=null;cpubs=[];dmView=false;if(unsubP){try{unsubP()}catch(e){}unsubP=null}members=[];initOrder=null;try{notesStop();notes=[]}catch(e){}clearTimeout(pTimer);saveLocal();if(isView('party'))renderParty();show('Partiden çıkarıldın',code||'—','Kodla yeniden katılabilirsin')}
+ try{unsubP=db.collection('party').where('code','==',party.code).onSnapshot(s=>{if(!s.metadata.fromCache){clearTimeout(pLoadT);if(pState==='loading'||pState==='slow')pState='ok'}members=s.docs.map(d=>Object.assign({},d.data()||{},{id:d.id}));if(sbMode()){clearTimeout(window.__dmT);window.__dmT=setTimeout(()=>loadPartyDM().then(()=>{if(isView('party')){if(isDM()&&dmView)dmRefresh();else if(!isDM()&&dmView){dmView=false;renderParty()}else partyRefresh()}}),400)}if(!s.metadata.fromCache&&party){if(members.some(m=>m.id===uid))pSeenSelf=true;else if(pSeenSelf&&!pBusy){kickedOut();return}}partyRefresh()},e=>{clearTimeout(pLoadT);pState=/invalid_argument|permission-denied/.test((e&&e.code)||'')?'denied':'err';if(isView('party'))renderParty()})}catch(e){pState='err'}if(typeof sb!=='undefined'&&sb&&fbUser){setTimeout(notesSub,800);setTimeout(()=>{loadPartyDM().then(()=>{if(isView('party'))renderParty()});combatSub();evSub()},900)}}
+function kickedOut(){const code=party&&party.code;party=null;combatStop();evStop();partyDMs=[];combat=null;cpubs=[];dmView=false;if(unsubP){try{unsubP()}catch(e){}unsubP=null}members=[];initOrder=null;try{notesStop();notes=[]}catch(e){}clearTimeout(pTimer);saveLocal();if(isView('party'))renderParty();show('Partiden çıkarıldın',code||'—','Kodla yeniden katılabilirsin')}
 function cleanChar(o){try{if(!o||typeof o!=='object'||!o.base||typeof o.base!=='object')return null;const x=migrate(JSON.parse(JSON.stringify(o)));
  x.classes=(Array.isArray(x.classes)?x.classes:[]).filter(y=>y&&CL[y.c]).map(y=>({c:y.c,l:Math.max(1,Math.min(20,Math.floor(+y.l)||1)),s:typeof y.s==='string'?y.s:'',sn:String(y.sn||'').slice(0,60)}));if(!x.classes.length)return null;
  AB.forEach(a=>{x.base[a]=+x.base[a]||10;x.asi=x.asi&&typeof x.asi==='object'?x.asi:{};x.asi[a]=+x.asi[a]||0});if(!RACES[x.race])x.race='custom';
@@ -1027,7 +1027,7 @@ function nextTurn(dir){const C=combat;if(!C.active||!C.list.length)return;let n=
 function rollExpr(v){const s=String(v||'').trim();if(/^\d+$/.test(s))return+s;const r=rollDice(s);return r?Math.max(1,r.t):0}
 // --- DM paneli görünümü
 function dmPanelHTML(){const C=combat||COMBAT0();const curE=C.active?C.list[C.turn]:null;
- let h='<div class="card"><h2>İnisiyatif '+(C.active?'<span class="tag t">Tur '+C.round+'</span>':'<span class="tag">Hazırlık</span>')+'</h2>';
+ let h=dmPlayersHTML()+'<div class="card"><h2>İnisiyatif '+(C.active?'<span class="tag t">Tur '+C.round+'</span>':'<span class="tag">Hazırlık</span>')+'</h2>';
  h+='<div class="row">'+(C.active?'<button class="btn b" data-dm="next">Sonraki sıra</button><button class="btn" data-dm="prev">Geri</button><button class="btn r" data-dm="end">Savaşı bitir</button>':'<button class="btn b" data-dm="start">Savaşı başlat</button>')+'<button class="btn p" data-dm="addnpc">+ Canavar / NPC</button></div>';
  if(!C.list.length&&!C.active)h+='<p class="mute">Önce canavarları ekle; “Savaşı başlat” partideki karakterleri ekler ve herkes için inisiyatif atar.</p>';
  h+=C.list.map((e,i)=>{const on=C.active&&i===C.turn;let hp,ac,conds,sub;
@@ -1048,7 +1048,7 @@ function combatCardHTML(){return cpubActive().map(row=>{const cp=row.state;const
 function npcModal(){openM('<h2>Canavar / NPC ekle</h2><label class="fl">Ad</label><input id="nnName" placeholder="ör. Goblin"><div class="grid2"><div><label class="fl">Adet</label><input id="nnCnt" type="number" inputmode="numeric" value="1" min="1" max="12"></div><div><label class="fl">AC</label><input id="nnAc" type="number" inputmode="numeric" value="13"></div><div><label class="fl">HP (sayı ya da zar: 2d6)</label><input id="nnHp" value="7"></div><div><label class="fl">İnisiyatif bonusu</label><input id="nnInit" type="number" inputmode="numeric" value="2"></div></div><p class="mute">Birden fazla eklersen adlarına numara verilir ve her birinin HP’si (zar yazdıysan) ayrı atılır.</p><div class="row" style="margin-top:12px"><button class="btn p" data-m="npcadd">Ekle</button><button class="btn" data-m="close">Vazgeç</button></div>')}
 function dmCondModal(id){openM('<h2>Durum ekle</h2><select id="dcN">'+CONDS.map(k=>'<option>'+k+'</option>').join('')+'<option value="_custom">Diğer…</option></select><input id="dcC" placeholder="Özel durum adı (Diğer seçiliyse)" style="margin-top:6px"><label class="fl">Süre (tur, boş = süresiz)</label><input id="dcR" type="number" inputmode="numeric" min="1"><div class="row" style="margin-top:12px"><button class="btn p" data-m="dcadd" data-id="'+esc(id)+'">Ekle</button><button class="btn" data-m="close">Vazgeç</button></div>')}
 function dmInitModal(id){const e=combat.list.find(x=>x.id===id);if(!e)return;openM('<h2>'+esc(e.name)+' — inisiyatif</h2><input id="diV" type="number" inputmode="numeric" value="'+esc(e.init==null?'':e.init)+'"><div class="row" style="margin-top:12px"><button class="btn p" data-m="diset" data-id="'+esc(id)+'">Kaydet</button><button class="btn" data-m="dire" data-id="'+esc(id)+'">Yeniden at (d20'+sgn(+e.initB||0)+')</button><button class="btn" data-m="close">Vazgeç</button></div>')}
-function dmRefresh(){const el=$('#dmPanel');if(el)el.innerHTML=dmPanelHTML()}
+function dmRefresh(){const el=$('#dmPanel');if(!el)return;const vals={};el.querySelectorAll('input[id]').forEach(i=>{if(i.value)vals[i.id]=i.value});const af=document.activeElement&&el.contains(document.activeElement)?document.activeElement.id:'';el.innerHTML=dmPanelHTML();Object.entries(vals).forEach(([k,v])=>{const i=document.getElementById(k);if(i)i.value=v});if(af){const i=document.getElementById(af);if(i){i.focus();try{const n=i.value.length;i.setSelectionRange&&i.type!=='number'&&i.setSelectionRange(n,n)}catch(e){}}}}
 function dmClick(d){const C=combat;if(!C)return false;
  if(d.dm){const a=d.dm;if(a==='start')startCombat();else if(a==='next')nextTurn(1);else if(a==='prev')nextTurn(-1);else if(a==='end'){openM('<h2>Savaş bitsin mi?</h2><p>Sıra listesi kapanır. Canavarları da temizleyebilirsin.</p><div class="row"><button class="btn r" data-m="cend" data-k="clear">Bitir ve canavarları temizle</button><button class="btn" data-m="cend" data-k="keep">Bitir, listeyi tut</button><button class="btn" data-m="close">Vazgeç</button></div>');return true}else if(a==='addnpc'){npcModal();return true}else if(a==='pub'){C.pub=!pubOn(C);dmSave()}else if(a==='leavedm'){openM('<h2>DM’likten ayrılınsın mı?</h2><p>DM panelin ve savaş verin silinir. Partide oyuncu olarak kalırsın.</p><div class="row"><button class="btn r" data-m="leavedm">Ayrıl</button><button class="btn" data-m="close">Vazgeç</button></div>');return true}dmRefresh();return true}
  if(d.dmrm){(async()=>{const{error}=await sb.from('party_dms').delete().eq('code',party.code).eq('user_id',d.dmrm);await loadPartyDM();renderParty();show(error?'Çıkarılamadı':'Ek DM çıkarıldı',error?'!':'✓','')})();return true}
@@ -1067,6 +1067,53 @@ function dmModal(m,d){const C=combat;if(!C)return false;
  if(m==='dire'){const e=C.list.find(x=>x.id===d.id);if(e){e.init=d20r()+(+e.initB||0);sortCombat()}closeM();dmSave();dmRefresh();return true}
  if(m==='leavedm'){closeM();(async()=>{const ok=await leaveDM();renderParty();show(ok?'DM’likten ayrıldın':'Ayrılamadın',ok?'✓':'!','')})();return true}
  if(m==='cend'){C.active=false;C.round=1;C.turn=0;if(d.k==='clear')C.list=[];else C.list.forEach(e=>{e.init=null});closeM();dmSave();dmRefresh();return true}
+ return false}
+/* ================= DM → OYUNCU ETKİLERİ (dm_events) ================= */
+let evUnsub=null,evBusy=false;
+const EV_TXT={dmg:'hasar',heal:'iyileştirme',temp:'geçici HP',cond_add:'durum',cond_rm:'durum kaldırma',exh:'Exhaustion'};
+async function dmSend(mid,cid,kind,payload){if(!isDM())return false;const{error}=await sb.from('dm_events').insert({code:party.code,from_dm:uid,to_user:mid,char_id:cid,kind,payload:Object.assign({src:String(party.name||'DM').slice(0,40)},payload||{})});if(error){show('Gönderilemedi','!','Bağlantını kontrol et');return false}return true}
+function evStop(){if(evUnsub){try{evUnsub()}catch(e){}evUnsub=null}}
+function evSub(){evStop();if(!sbMode()||!uid)return;let dead=false;
+ const load=async()=>{if(dead||evBusy)return;evBusy=true;try{const{data}=await sb.from('dm_events').select('*').eq('to_user',uid).eq('done',false);for(const e of (Array.isArray(data)?data:[]).sort((a,b)=>String(a.created_at).localeCompare(String(b.created_at))))await evApply(e)}catch(e){}evBusy=false};
+ load();const ch=sb.channel('ev-'+uid+'-'+Math.random().toString(36).slice(2,7)).on('postgres_changes',{event:'INSERT',schema:'public',table:'dm_events',filter:'to_user=eq.'+uid},()=>load()).subscribe();
+ const iv=setInterval(load,20000);const vis=()=>{if(document.visibilityState==='visible')load()};document.addEventListener('visibilitychange',vis);
+ evUnsub=()=>{dead=true;clearInterval(iv);document.removeEventListener('visibilitychange',vis);try{sb.removeChannel(ch)}catch(e){}};evSub.load=load}
+async function evDone(e,result){try{await sb.from('dm_events').update({done:true,result:result||{applied:true}}).eq('id',e.id)}catch(err){}}
+async function evApply(e){const c=chars.find(x=>x.id===e.char_id);const p=e.payload||{};
+ if(e.kind==='roll'){if(typeof rollReq==='function')return rollReq(e,c);return}
+ if(!c){await evDone(e,{skipped:'karakter bulunamadı'});return}
+ c.dmlog=Array.isArray(c.dmlog)?c.dmlog:[];if(c.dmlog.some(x=>x.id===e.id)){await evDone(e);return}
+ const mx=hpMax(c);if(c.hp==null)c.hp=mx;const L={id:e.id,kind:e.kind,src:String(p.src||'DM').slice(0,40),at:Date.now()};let msg='';
+ if(e.kind==='dmg'){let n=Math.max(0,Math.floor(+p.n||0));const t=Math.min(c.temp||0,n);c.temp=(c.temp||0)-t;n-=t;const h=Math.min(c.hp,n);c.hp-=h;L.t=t;L.h=h;msg=(t+h)+' hasar'+(p.note?' ('+String(p.note).slice(0,40)+')':'')}
+ else if(e.kind==='heal'){const n=Math.max(0,Math.floor(+p.n||0));const g=Math.max(0,Math.min(mx-c.hp,n));c.hp+=g;if(c.hp>0){c.ds=0;c.df=0}L.g=g;msg=g+' iyileştirme'}
+ else if(e.kind==='temp'){const n=Math.max(0,Math.floor(+p.n||0));L.pt=c.temp||0;c.temp=Math.max(c.temp||0,n);msg=n+' geçici HP'}
+ else if(e.kind==='cond_add'){const k=String(p.cond||'');if(!COND_FX[k]){await evDone(e,{skipped:'durum'});return}if(!c.conds.includes(k)){c.conds=c.conds.concat(k);L.added=k}msg=k}
+ else if(e.kind==='cond_rm'){const k=String(p.cond||'');if(c.conds.includes(k)){c.conds=c.conds.filter(x=>x!==k);L.removed=k}msg=k+' kaldırıldı'}
+ else if(e.kind==='exh'){const before=exhLv(c);c.exh=Math.max(0,Math.min(6,before+(+p.delta||0)));L.ed=c.exh-before;msg='Exhaustion '+(L.ed>=0?'+':'')+L.ed+' → '+c.exh;const m2=hpMax(c);if(c.hp>m2)c.hp=m2}
+ else{await evDone(e,{skipped:'tür'});return}
+ L.msg=msg;c.dmlog=[L].concat(c.dmlog).slice(0,10);save(c);if(c===cur)renderHead();const v=document.querySelector('.view.on');if(c===cur&&v&&v.id==='v-sheet')renderSheet();
+ show('DM: '+L.src,msg,c.name+(chars.length>1?'':'')+' · Can & Durum’dan geri alabilirsin');await evDone(e)}
+function evUndo(c,id){const L=(c.dmlog||[]).find(x=>x.id===id);if(!L||L.undone)return;const mx=hpMax(c);
+ if(L.kind==='dmg'){c.hp=Math.min(mx,c.hp+(L.h||0));c.temp=(c.temp||0)+(L.t||0)}
+ else if(L.kind==='heal'){c.hp=Math.max(0,c.hp-(L.g||0))}
+ else if(L.kind==='temp'){c.temp=L.pt||0}
+ else if(L.kind==='cond_add'&&L.added){c.conds=c.conds.filter(x=>x!==L.added)}
+ else if(L.kind==='cond_rm'&&L.removed&&!c.conds.includes(L.removed)){c.conds=c.conds.concat(L.removed)}
+ else if(L.kind==='exh'){c.exh=Math.max(0,Math.min(6,exhLv(c)-(L.ed||0)))}
+ L.undone=true;rerender();show('Geri alındı','✓',L.msg||'')}
+function dmLogHTML(c){const l=(c.dmlog||[]).slice(0,5);if(!l.length)return'';return'<h3>DM’den gelenler</h3>'+l.map(x=>'<div class="li"><span class="n">'+esc(x.msg||'')+' <span class="mute">· '+esc(x.src||'DM')+' · '+esc(new Date(x.at).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}))+'</span></span>'+(x.undone?'<span class="mute">geri alındı</span>':'<button class="btn sm" data-evundo="'+esc(x.id)+'">Geri al</button>')+'</div>').join('')}
+// DM paneli: oyuncular kartı
+function dmPlayersHTML(){const list=allPartyChars();if(!list.length)return'<div class="card"><h2>Oyuncular</h2><p class="mute">Partide paylaşılmış karakter yok.</p></div>';
+ return'<div class="card"><h2>Oyuncular</h2><p class="mute">Gönderdiğin hasar, iyileştirme ve durumlar oyuncunun karakterine uygulanır; oyuncu bildirim alır ve geri alabilir.</p>'+
+ '<div class="row" style="margin-bottom:6px"><input type="number" inputmode="numeric" placeholder="±" style="width:72px" id="dmall"><button class="btn sm r" data-dmall="dmg">Hepsine hasar</button><button class="btn sm p" data-dmall="heal">Hepsine iyileştirme</button></div>'+
+ list.map(({c,m})=>{const mx=hpMax(c),h=c.hp==null?mx:c.hp,key=esc(m.id)+'|'+esc(c.id);return'<div class="li" style="align-items:flex-start">'+avatar(c,32)+'<span class="n"><b>'+esc(c.name)+'</b> <span class="mute">AC '+acCalc(c)+'</span><br><span class="mute">HP</span> <b>'+h+'/'+mx+'</b>'+(c.temp?' <span class="mute">+'+c.temp+'</span>':'')+(h<=0?' · <b style="color:var(--red)">baygın</b>':'')+'<br>'+
+  (c.conds||[]).map(k=>'<button class="chip on" style="font-size:12px" data-dmpc="'+key+'|cond_rm|'+esc(k)+'" title="Kaldır">'+esc(k)+' ×</button>').join('')+(exhLv(c)?'<span class="chip on" style="font-size:12px">Exhaustion '+exhLv(c)+'</span>':'')+
+  '<div class="row" style="margin-top:4px"><input type="number" inputmode="numeric" placeholder="±" style="width:72px" id="dmpc_'+esc(c.id)+'"><button class="btn sm r" data-dmpc="'+key+'|dmg">Hasar</button><button class="btn sm p" data-dmpc="'+key+'|heal">İyileş</button><button class="btn sm" data-dmpc="'+key+'|temp">Geçici</button><button class="btn sm" data-dmpcond="'+key+'">+ Durum</button>'+(typeof rollModalDM==='function'?'<button class="btn sm b" data-dmroll="'+key+'">Zar</button>':'')+'</div></span></div>'}).join('')+'</div>'}
+function dmPcCondModal(key){openM('<h2>Durum gönder</h2><select id="pcN">'+CONDS.filter(k=>k!=='Exhaustion').map(k=>'<option>'+k+'</option>').join('')+'</select><div class="row" style="margin-top:12px"><button class="btn p" data-m="pcond" data-k="'+esc(key)+'">Gönder</button><button class="btn" data-m="pexh" data-k="'+esc(key)+'|1">Exhaustion +1</button><button class="btn" data-m="pexh" data-k="'+esc(key)+'|-1">Exhaustion −1</button><button class="btn" data-m="close">Vazgeç</button></div>')}
+async function dmPcAction(d){
+ if(d.dmall){const v=Math.abs(+($('#dmall')||{}).value||0);if(!v)return true;const list=allPartyChars();let ok=0;for(const{c,m}of list)if(await dmSend(m.id,c.id,d.dmall,{n:v}))ok++;show(d.dmall==='dmg'?'Hepsine hasar':'Hepsine iyileştirme',v,ok+' karaktere gönderildi');return true}
+ if(d.dmpc){const[mid,cid,kind,arg]=d.dmpc.split('|');if(kind==='cond_rm'){if(await dmSend(mid,cid,'cond_rm',{cond:arg}))show('Gönderildi','✓',arg+' kaldırılıyor');return true}const v=Math.abs(+((document.getElementById('dmpc_'+cid)||{}).value)||0);if(!v)return true;if(await dmSend(mid,cid,kind,{n:v})){show('Gönderildi',(kind==='dmg'?'−':'+')+v,EV_TXT[kind]);const i=document.getElementById('dmpc_'+cid);if(i)i.value=''}return true}
+ if(d.dmpcond){dmPcCondModal(d.dmpcond);return true}
  return false}
 function renderParty(){const el=$('#v-party');if(!el)return;let h='';
  if(!window.claude&&!fbUser){const msg=fbState==='fail'?'<p>Hesap sistemine bağlanılamadı. İnternet bağlantını kontrol edip sayfayı yenile.</p>':fbState==='loading'?'<p class="mute">Bağlanıyor…</p>':'<p>Partiye katılmak ya da parti kurmak için hesabınla giriş yap (kullanıcı adı + şifre, e-posta gerekmez). Giriş yapınca karakterlerin her cihazında da görünür.</p><button class="btn b" data-a="fbin">Giriş yap / Hesap oluştur</button>';el.innerHTML='<div class="card"><h2>Parti modu</h2><p class="mute">Partideki herkes (GM dahil) birbirinin karakterini canlı görür: HP, AC, durumlar, slotlar ve tüm sayfa.</p>'+msg+'</div>';return}
@@ -1145,7 +1192,7 @@ document.addEventListener('change',e=>{const c=cur,t=e.target;
  if(t.id==='mAc'){c.misc.ac=+t.value||0;dirty()}if(t.id==='mIn'){c.misc.init=+t.value||0;dirty()}if(t.id==='mSp'){c.misc.speed=+t.value||0;dirty()}});
 const toggleUse=(used,i)=>i<used?i:i+1;
 
-const SAFE_K=['dmrm','dmtab','dm','dmmode','dmhp','dmdel','dmcond','dmcondx','dminit','ref','lib','libdel','ncat','nfil','ndone','nedit','ndel','pview','kick','mir','mit'],SAFE_A=['gocombat','dmclaim','newc','fbin','fbout','savem','pcreate','pjoin','pleave','pcopy','pinit','nadd','libimp','libexp'],SAFE_M=['leavedm','npcadd','dcadd','diset','dire','cend','close','auin','auup','dl','fbcopy','nesave','ndel','die','expr','stats','savechar','std','kickdo'];
+const SAFE_K=['dmall','dmpc','dmpcond','dmroll','dmrm','dmtab','dm','dmmode','dmhp','dmdel','dmcond','dmcondx','dminit','ref','lib','libdel','ncat','nfil','ndone','nedit','ndel','pview','kick','mir','mit'],SAFE_A=['gocombat','dmclaim','newc','fbin','fbout','savem','pcreate','pjoin','pleave','pcopy','pinit','nadd','libimp','libexp'],SAFE_M=['pcond','pexh','leavedm','npcadd','dcadd','diset','dire','cend','close','auin','auup','dl','fbcopy','nesave','ndel','die','expr','stats','savechar','std','kickdo'];
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const c=cur,d=t.dataset;
  if(!cur&&!(SAFE_K.some(k=>d[k]!=null)||SAFE_A.includes(d.a)||SAFE_M.includes(d.m)))return;
  if(d.rollAb){d20(ABT[d.rollAb]+' kontrolü',mod(c,d.rollAb)+(jack(c)?Math.floor(pb(c)/2):0),'check',d.rollAb);return}
@@ -1183,6 +1230,8 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(d.libdel){lib=lib.filter(x=>x.id!==d.libdel);save(null);renderLib();return}
  if(d.elx!=null){c.elixirs.splice(+d.elx,1);rerender();return}
  if(d.dmtab){dmView=d.dmtab==='dm';if(dmView&&!combat)loadDMCombat().then(()=>renderParty());renderParty();scrollTo(0,0);return}
+ if(isDM()&&(d.dmall||d.dmpc||d.dmpcond)){dmPcAction(d);return}
+ if(d.evundo){if(cur)evUndo(cur,d.evundo);return}
  if(isDM()&&dmClick(d))return;
  if(d.kick){const m=members.find(x=>x.id===d.kick);if(m)openM('<h2>'+esc(m.name||'Bu oyuncu')+' partiden çıkarılsın mı?</h2><p>Paylaştığı karakterler partiden kalkar. Parti kodunu bildiği için isterse yeniden katılabilir.</p><div class="row"><button class="btn r" data-m="kickdo" data-id="'+esc(m.id)+'">Çıkar</button><button class="btn" data-m="close">Vazgeç</button></div>');return}
  if(d.pview){const[mid,cid]=d.pview.split('|');partyView(mid,cid);return}
@@ -1223,7 +1272,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(a==='pcreate'){if(!sbMode()){partyJoin(newCode(),true);return}const wantDM=!!($('#pDM')&&$('#pDM').checked);(async()=>{let code=null;for(let i=0;i<5&&!code;i++){const c2=newCode();if(!wantDM){code=c2;break}const{error}=await sb.from('parties').insert({code:c2,dm:uid});if(!error)code=c2}if(!code){show('Parti kurulamadı','!','Tekrar dene');return}partyJoin(code,true,wantDM?'gm':'player')})();return}
  if(a==='dmclaim'){(async()=>{const ok=await claimDM(party.code);if(ok){await loadPartyDM();combat=null;await loadDMCombat();dmView=true;renderParty();show('Artık DM’sin','✓','Kendi DM panelin açıldı')}else{await loadPartyDM();renderParty();show('DM olunamadı','!','Tekrar dene')}})();return}
  if(a==='pjoin'){const code=($('#pCode').value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length!==6){show('Kod','?','6 karakterli parti kodunu gir');return}partyJoin(code,false,sbMode()?'player':undefined);return}
- if(a==='pleave'){const old=party;party=null;combatStop();partyDMs=[];combat=null;cpubs=[];dmView=false;notesStop();notes=[];if(unsubP){try{unsubP()}catch(e){}unsubP=null}members=[];initOrder=null;saveLocal();if(db&&uid&&old)try{db.doc('party/'+uid).delete().catch(()=>{})}catch(e){}renderParty();show('Partiden ayrıldın','✓','');return}
+ if(a==='pleave'){const old=party;party=null;combatStop();evStop();partyDMs=[];combat=null;cpubs=[];dmView=false;notesStop();notes=[];if(unsubP){try{unsubP()}catch(e){}unsubP=null}members=[];initOrder=null;saveLocal();if(db&&uid&&old)try{db.doc('party/'+uid).delete().catch(()=>{})}catch(e){}renderParty();show('Partiden ayrıldın','✓','');return}
  if(a==='pcopy'){try{navigator.clipboard.writeText(party.code).then(()=>show('Kopyalandı',party.code,''),()=>show('Parti kodu',party.code,'Elle not al'))}catch(e){show('Parti kodu',party.code,'')}return}
  if(a==='pinit'){initOrder=allPartyChars().map(({c})=>{const r=1+Math.floor(Math.random()*20),b=initVal(c);return{n:c.name,r,b,t:r+b}}).sort((x,y)=>y.t-x.t||y.b-x.b);renderParty();return}
  if(a==='levelup'){if(tl(c)>=20)return;openM('<h2>Hangi sınıfta seviye atlıyorsun?</h2>'+c.classes.map((x,i)=>'<button class="btn p" style="width:100%;margin-top:8px" data-m="lvl" data-i="'+i+'">'+CL[x.c].n+' '+x.l+' → '+(+x.l+1)+'</button>').join('')+'<p class="mute">Yeni bir sınıfa multiclass için “Karakteri düzenle”yi kullan.</p><button class="btn" data-m="close" style="margin-top:8px">Vazgeç</button>');return}
@@ -1237,6 +1286,8 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  const m=d.m;if(!m)return;
  if(m==='close'){closeM();return}
  if(m==='auin'){authDo('in');return}
+ if(m==='pcond'&&isDM()){const[mid,cid]=d.k.split('|');const k=$('#pcN').value;closeM();dmSend(mid,cid,'cond_add',{cond:k}).then(ok=>{if(ok)show('Gönderildi','✓',k)});return}
+ if(m==='pexh'&&isDM()){const[mid,cid,dl]=d.k.split('|');closeM();dmSend(mid,cid,'exh',{delta:+dl}).then(ok=>{if(ok)show('Gönderildi','✓','Exhaustion '+(+dl>0?'+1':'−1'))});return}
  if(isDM()&&dmModal(m,d))return;
  if(m==='scsave'){c.spellCfg=c.spellCfg||{};const ab=$('#scAb').value;c.spellCfg[d.k]={ab:ab===CL[d.k].cast.ab?'':ab,dc:+$('#scDc').value||0,atk:+$('#scAt').value||0};closeM();rerender();return}
  if(m==='screset'){if(c.spellCfg)delete c.spellCfg[d.k];closeM();rerender();return}
@@ -1337,7 +1388,7 @@ async function cloudStart(d,id,cw){try{uid=id;db=d;canWrite=cw;status();
  chars.forEach(x=>{if(x.sample&&!x.upd)return;const r=rmap.get(x.id);if(!r||(x.upd||0)>(r.upd||0))cloudWrite(x.id,JSON.parse(JSON.stringify(x)))});
  dels.forEach(id2=>{if(rmap.has(id2))try{db.doc('data/users/'+uid+'/'+id2).delete().catch(()=>{})}catch(e){}});
  cloudWrite('_library',{items:lib,dels});st.cloud=true;saveLocal();if(changed)renderAll();status()}catch(e){st.cloud=false;status()}}
-function cloudStop(){combatStop();partyDMs=[];combat=null;cpubs=[];dmView=false;notesStop();notes=[];if(unsubP){try{unsubP()}catch(e){}unsubP=null}members=[];db=null;uid=null;st.cloud=null;status();if(isView('party'))renderParty()}
+function cloudStop(){combatStop();evStop();partyDMs=[];combat=null;cpubs=[];dmView=false;notesStop();notes=[];if(unsubP){try{unsubP()}catch(e){}unsubP=null}members=[];db=null;uid=null;st.cloud=null;status();if(isView('party'))renderParty()}
 (async()=>{try{if(!window.claude||!claude.use)return;const u=await claude.use('user');const d=await claude.use('db');if(!u||!d)return;const id=await u.id();if(!id)return;let cw=null;try{cw=u.can?await u.can('data.write'):null}catch(e){}cloudStart(d,id,cw)}catch(e){}})();
 fbInit();
 }

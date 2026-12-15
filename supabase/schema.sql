@@ -113,3 +113,8 @@ create policy "dms join as co-dm" on public.party_dms for insert to authenticate
 create policy "dms leave or owner removes" on public.party_dms for delete to authenticated using (user_id = (select auth.uid()) or private.is_owner(code));
 -- tetikleyiciler: parties_add_owner, party_role_guard (party_dms'e bakar), member_gone, dm_gone (veri temizliği + rol sıfırlama)
 -- dm_combat / combat_public (code, dm) ile yeniden kuruldu; politikalar: "dm combat own", "combat public read party", "combat public write/update/delete own".
+
+-- ===== DM → oyuncu olayları (hasar, iyileştirme, durum, exhaustion, zar isteği) =====
+-- dm_events: yalnız partinin DM'i kendi partisindeki birine gönderir; gönderen ve alıcı okur;
+-- alıcı yalnız done/result alanlarını değiştirebilir (dm_events_guard); üye ayrılınca olayları silinir.
+-- (Tam SQL: Supabase migration "dm_events".)

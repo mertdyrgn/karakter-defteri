@@ -205,6 +205,31 @@ def main():
         g.click('[data-dm=end]'); g.click('[data-m=cend][data-k=clear]'); g.wait_for_timeout(1200)
         a.wait_for_timeout(600)
         check('savaş bitince oyuncu kartı kapanır', a.inner_text('#combatCard').strip() == '')
+
+        # 10b-2. DM → oyuncu etkileri
+        hp0 = ev(a, "__t.chars.find(c=>c.name==='Testçi').hp")
+        cid = ev(a, "__t.chars.find(c=>c.name==='Testçi').id")
+        g.fill('#dmpc_' + cid, '7'); tap(g, f'[data-dmpc="id_alice|{cid}|dmg"]'); a.wait_for_timeout(1500)
+        check('DM hasarı oyuncuya uygulandı', ev(a, "__t.chars.find(c=>c.name==='Testçi').hp") == hp0 - 7, (hp0, ev(a, "__t.chars.find(c=>c.name==='Testçi').hp")))
+        check('olay sunucuda tamamlandı', all(e['done'] for e in server.t['dm_events']))
+        a.click('nav button[data-v=sheet]'); a.wait_for_timeout(200)
+        check('oyuncuda “DM’den gelenler” kaydı', 'DM’den gelenler' in a.inner_text('#v-sheet') and '7 hasar' in a.inner_text('#v-sheet'))
+        tap(a, '[data-evundo]'); a.wait_for_timeout(200)
+        check('geri al HP’yi geri getirir', ev(a, "__t.chars.find(c=>c.name==='Testçi').hp") == hp0)
+        tap(g, f'[data-dmpcond="id_alice|{cid}"]'); g.select_option('#pcN', 'Restrained'); g.click('[data-m=pcond]'); a.wait_for_timeout(1500)
+        check('DM durumu verdi (Restrained)', ev(a, "__t.chars.find(c=>c.name==='Testçi').conds.includes('Restrained')"))
+        check('durum etkisi: hız 0', '0 ft' in a.inner_text('#vitals'))
+        g.wait_for_timeout(1200)
+        tap(g, f'[data-dmpc="id_alice|{cid}|cond_rm|Restrained"]'); a.wait_for_timeout(1500)
+        check('DM durumu kaldırdı', not ev(a, "__t.chars.find(c=>c.name==='Testçi').conds.includes('Restrained')"))
+        tap(g, f'[data-dmpcond="id_alice|{cid}"]'); g.click('[data-m=pexh][data-k$="|1"]'); a.wait_for_timeout(1500)
+        check('DM Exhaustion verdi', ev(a, "__t.chars.find(c=>c.name==='Testçi').exh") == 1)
+        tap(g, f'[data-dmpcond="id_alice|{cid}"]'); g.click('[data-m=pexh][data-k$="|-1"]'); a.wait_for_timeout(1500)
+        g.fill('#dmall', '3'); tap(g, '[data-dmall=heal]'); a.wait_for_timeout(1500)
+        check('Exhaustion geri alındı', ev(a, "__t.chars.find(c=>c.name==='Testçi').exh") == 0)
+        r = server.handle({'op': 'insert', 'me': 'id_alice', 'table': 'dm_events', 'row': {'code': code, 'from_dm': 'id_alice', 'to_user': 'id_dm', 'char_id': 'x', 'kind': 'dmg', 'payload': {'n': 5}}})
+        check('DM olmayan olay gönderemez', r.get('error') is not None)
+        a.click('nav button[data-v=party]'); a.wait_for_timeout(300)
         g.click('[data-dmtab=dm]') if g.locator('#dmPanel').count()==0 else None
 
         # 10c. Çoklu DM: her DM'in ayrı paneli
@@ -242,9 +267,11 @@ def main():
         no_overflow(g, 'parti')
 
         # 11. Yeniden açılışta veri korunuyor
+        hp_before = ev(a, "__t.chars.find(c=>c.name==='Testçi').hp")
+        a.wait_for_timeout(900)
         a.reload(); a.wait_for_timeout(800)
         check('yeniden açılışta karakter yerinde', ev(a, "__t.chars.some(c=>c.name==='Testçi')"))
-        check('yeniden açılışta HP korundu', ev(a, "__t.chars.find(c=>c.name==='Testçi').hp") == 50)
+        check('yeniden açılışta HP korundu', ev(a, "__t.chars.find(c=>c.name==='Testçi').hp") == hp_before)
 
         # 12. Karakter paneli (Modül 1)
         a.click('nav button[data-v=sheet]')
