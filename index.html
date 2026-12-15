@@ -35,7 +35,10 @@ header::after{content:"";position:absolute;right:-60px;top:-40px;width:240px;hei
 .hrow{display:flex;gap:10px;align-items:center}
 .hrow select{background:#1f232d;border-color:#353b4b;color:#ece8df;flex:1}
 .hbtn{background:#d8a24a;color:#12141a;border-radius:10px;padding:8px 12px;font-weight:700;min-height:44px}
-#hName{font-size:30px;margin-top:12px;color:#f3d9a6}
+#hName{font-size:30px;color:#f3d9a6}
+.hid{display:flex;gap:12px;align-items:center;margin-top:12px}
+#hAv{cursor:pointer}
+.av{border-radius:50%;object-fit:cover;flex:none;display:inline-grid;place-items:center;font-family:Cinzel,serif;font-weight:800;color:#12141a;background:#d8a24a;border:2px solid rgba(216,162,74,.6);overflow:hidden}
 #hSub{color:#b9b4a8}
 .vitals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}
 .vit{background:#1f232d;border:1px solid #353b4b;border-radius:12px;padding:8px 6px;text-align:center}
@@ -50,8 +53,8 @@ header::after{content:"";position:absolute;right:-60px;top:-40px;width:240px;hei
     <select id="charSel" aria-label="Karakter seç"></select>
     <button class="hbtn" id="newChar">+ Yeni</button>
   </div>
-  <h1 id="hName">Yükleniyor…</h1>
-  <div id="hSub">Karakter sayfası</div>
+  <div class="hid"><span id="hAv" role="button" aria-label="Karakter resmi"></span><div><h1 id="hName">Yükleniyor…</h1>
+  <div id="hSub">Karakter sayfası</div></div></div>
   <button id="saveSt" style="color:#8fd3c9;font-size:13px;padding:6px 0;min-height:32px;text-align:start">Yükleniyor…</button>
   <div class="vitals" id="vitals"></div>
   <div class="hpbar"><i id="hpFill"></i></div>
@@ -741,8 +744,16 @@ function closeM(){$('#modal').classList.remove('on')}
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeM()});
 
 /* ================= BAŞLIK ================= */
-function renderHead(){const c=cur;if(!c){$('#charSel').innerHTML=chars.length?'':'<option value="">Karakter yok</option>';$('#hName').textContent='Hoş geldin';$('#hSub').textContent='İlk karakterini oluşturarak başla';$('#vitals').innerHTML='';$('#hpFill').style.width='0%';$('#navInf').style.display='none';$('#navSpells').style.display='none';return}$('#charSel').innerHTML=chars.map(x=>'<option value="'+esc(x.id)+'"'+(x.id===c.id?' selected':'')+'>'+esc(x.name)+' · Sv '+tl(x)+'</option>').join('');
- $('#hName').textContent=c.name;$('#hSub').textContent=(RACES[c.race]||RACES.custom).n+' · '+className(c)+' · PB '+sgn(pb(c));
+/* --- karakter resmi --- */
+const imgOk=u=>typeof u==='string'&&u.length<150000&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u);
+const AVC=['#d8a24a','#4cc2b9','#e0796a','#9fb4ff','#c7a6ff','#8fd18a'];
+function avatar(c,size){size=size||40;if(c&&imgOk(c.img))return'<img class="av" src="'+c.img+'" alt="" width="'+size+'" height="'+size+'" style="width:'+size+'px;height:'+size+'px">';
+ const n=String((c&&c.name)||'?').trim(),ch=(n[0]||'?').toLocaleUpperCase('tr-TR');let h=0;for(const k of n)h=(h*31+k.charCodeAt(0))>>>0;
+ return'<span class="av" style="width:'+size+'px;height:'+size+'px;font-size:'+Math.round(size*.45)+'px;background:'+AVC[h%AVC.length]+'">'+esc(ch)+'</span>'}
+function readAvatar(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file);const im=new Image();im.onload=()=>{try{const S=192,cv=document.createElement('canvas');cv.width=S;cv.height=S;const g=cv.getContext('2d');const m=Math.min(im.naturalWidth,im.naturalHeight);
+ g.drawImage(im,(im.naturalWidth-m)/2,(im.naturalHeight-m)/2,m,m,0,0,S,S);URL.revokeObjectURL(u);let d=cv.toDataURL('image/jpeg',.82);if(d.length>150000)d=cv.toDataURL('image/jpeg',.6);res(d)}catch(e){rej(e)}};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('img'))};im.src=u})}
+function renderHead(){const c=cur;if(!c){$('#hAv').innerHTML='';$('#charSel').innerHTML=chars.length?'':'<option value="">Karakter yok</option>';$('#hName').textContent='Hoş geldin';$('#hSub').textContent='İlk karakterini oluşturarak başla';$('#vitals').innerHTML='';$('#hpFill').style.width='0%';$('#navInf').style.display='none';$('#navSpells').style.display='none';return}$('#charSel').innerHTML=chars.map(x=>'<option value="'+esc(x.id)+'"'+(x.id===c.id?' selected':'')+'>'+esc(x.name)+' · Sv '+tl(x)+'</option>').join('');
+ $('#hAv').innerHTML=avatar(c,56);$('#hName').textContent=c.name;$('#hSub').textContent=(RACES[c.race]||RACES.custom).n+' · '+className(c)+' · PB '+sgn(pb(c));
  const mx=hpMax(c);if(c.hp==null)c.hp=mx;
  $('#vitals').innerHTML=[['HP',c.hp+'/'+mx+(c.temp?' +'+c.temp:'')],['AC',acCalc(c)],['İnisiyatif',sgn(initVal(c))],['Hız',((RACES[c.race]||RACES.custom).sp+speedBonus(c))+' ft']].map(v=>'<div class="vit"><b>'+esc(v[1])+'</b><span>'+v[0]+'</span></div>').join('');
  $('#hpFill').style.width=Math.max(0,Math.min(100,c.hp/mx*100))+'%';
@@ -893,16 +904,16 @@ function cleanChar(o){try{if(!o||typeof o!=='object'||!o.base||typeof o.base!=='
  AB.forEach(a=>{x.base[a]=+x.base[a]||10;x.asi=x.asi&&typeof x.asi==='object'?x.asi:{};x.asi[a]=+x.asi[a]||0});if(!RACES[x.race])x.race='custom';
  ['inv','conds','infused','infKnown','elixirs','arc'].forEach(k=>{if(!Array.isArray(x[k]))x[k]=[]});x.inv=x.inv.filter(i=>i&&typeof i==='object');x.conds=x.conds.map(String);
  ['skills','res','prep','cants','hd','misc','choices','spellCfg'].forEach(k=>{if(!x[k]||typeof x[k]!=='object'||Array.isArray(x[k]))x[k]={}});if(!Array.isArray(x.slots))x.slots=[0,0,0,0,0,0,0,0,0];
- x.hp=x.hp==null?null:+x.hp;if(isNaN(x.hp))x.hp=null;x.temp=+x.temp||0;x.ds=+x.ds||0;x.df=+x.df||0;x.pact=+x.pact||0;x.name=String(x.name||'?').slice(0,60);x.bg=String(x.bg||'');return x}catch(e){return null}}
+ x.hp=x.hp==null?null:+x.hp;if(isNaN(x.hp))x.hp=null;x.temp=+x.temp||0;x.ds=+x.ds||0;x.df=+x.df||0;x.pact=+x.pact||0;x.name=String(x.name||'?').slice(0,60);if(!imgOk(x.img))x.img='';x.bg=String(x.bg||'');return x}catch(e){return null}}
 function memberChars(m){if(m.id===uid)return chars.filter(x=>party.share.includes(x.id));return(Array.isArray(m.chars)?m.chars:[]).map(cleanChar).filter(Boolean)}
 function allPartyChars(){const out=[];members.forEach(m=>memberChars(m).forEach(c=>out.push({c,m})));if(party&&!members.some(m=>m.id===uid))chars.filter(x=>party.share.includes(x.id)).forEach(c=>out.push({c,m:{id:uid,name:party.name,role:party.role}}));return out}
 function pcard(c,m){const mx=hpMax(c),hp=c.hp==null?mx:c.hp,pct=Math.max(0,Math.min(100,hp/mx*100));const st=slotTable(c),wl=lvOf(c,'warlock');
  const slots=st.map((n,i)=>(i+1)+'. '+Math.max(0,n-(+c.slots[i]||0))+'/'+n).join(' · ')+(wl?(st.length?' · ':'')+'Pact '+Math.max(0,pactInfo(wl).n-(c.pact||0))+'/'+pactInfo(wl).n:'');
- return'<div class="pcard"><div class="row" style="justify-content:space-between"><div><h3>'+esc(c.name)+'</h3><div class="mute">'+esc((RACES[c.race]||RACES.custom).n+' · '+className(c))+'</div></div><button class="btn sm" data-pview="'+esc(m.id)+'|'+esc(c.id)+'">Detay</button></div>'+
+ return'<div class="pcard"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><div class="row" style="flex-wrap:nowrap;gap:10px">'+avatar(c,48)+'<div><h3>'+esc(c.name)+'</h3><div class="mute">'+esc((RACES[c.race]||RACES.custom).n+' · '+className(c))+'</div></div></div><button class="btn sm" data-pview="'+esc(m.id)+'|'+esc(c.id)+'">Detay</button></div>'+
  '<div class="pbar"><i style="width:'+pct+'%;background:'+(pct<=25?'var(--red)':pct<=50?'var(--brass)':'var(--teal)')+'"></i></div><div class="mute">HP '+hp+'/'+mx+(c.temp?' (+'+c.temp+' geçici)':'')+(hp<=0?' · <b style="color:var(--red)">Baygın — ölüm save: '+c.ds+'✓ '+c.df+'✗</b>':'')+'</div>'+
  '<div class="pstats"><div><b>'+acCalc(c)+'</b><span>AC</span></div><div><b>'+sgn(initVal(c))+'</b><span>İnisiyatif</span></div><div><b>'+(10+skillVal(c,'perception','wis'))+'</b><span>Pasif Algı</span></div><div><b>'+((RACES[c.race]||RACES.custom).sp+speedBonus(c))+'</b><span>Hız</span></div></div>'+
  (c.conds.length?'<div style="margin-top:6px">'+c.conds.map(k=>'<span class="chip on">'+esc(k)+'</span>').join('')+'</div>':'')+(slots?'<p class="mute" style="margin:6px 0 0">Slot: '+slots+'</p>':'')+'</div>'}
-function summaryHTML(){const list=allPartyChars();if(!list.length)return'';return '<div class="card"><h2>Parti özeti</h2><div class="scroll"><table><thead><tr><th style="text-align:start">Karakter</th><th>HP</th><th>AC</th><th>P.Algı</th><th>P.Sezgi</th><th>P.Araştırma</th></tr></thead><tbody>'+list.map(({c})=>{const mx=hpMax(c),hp=c.hp==null?mx:c.hp;return'<tr><td style="text-align:start">'+esc(c.name)+'</td><td>'+hp+'/'+mx+'</td><td>'+acCalc(c)+'</td><td>'+(10+skillVal(c,'perception','wis'))+'</td><td>'+(10+skillVal(c,'insight','wis'))+'</td><td>'+(10+skillVal(c,'investigation','int'))+'</td></tr>'}).join('')+'</tbody></table></div><div class="row" style="margin-top:10px"><button class="btn b" data-a="pinit">Herkes için inisiyatif at</button></div>'+(initOrder?'<h3>İnisiyatif sırası</h3>'+initOrder.map((x,i)=>'<div class="li"><span class="dot on">'+(i+1)+'</span><span class="n">'+esc(x.n)+' <span class="mute">d20 '+x.r+' '+sgn(x.b)+'</span></span><span class="v">'+x.t+'</span></div>').join(''):'')+'</div>'}
+function summaryHTML(){const list=allPartyChars();if(!list.length)return'';return '<div class="card"><h2>Parti özeti</h2><div class="scroll"><table><thead><tr><th style="text-align:start">Karakter</th><th>HP</th><th>AC</th><th>P.Algı</th><th>P.Sezgi</th><th>P.Araştırma</th></tr></thead><tbody>'+list.map(({c})=>{const mx=hpMax(c),hp=c.hp==null?mx:c.hp;return'<tr><td style="text-align:start;white-space:nowrap"><span style="display:inline-flex;align-items:center;gap:6px">'+avatar(c,24)+esc(c.name)+'</span></td><td>'+hp+'/'+mx+'</td><td>'+acCalc(c)+'</td><td>'+(10+skillVal(c,'perception','wis'))+'</td><td>'+(10+skillVal(c,'insight','wis'))+'</td><td>'+(10+skillVal(c,'investigation','int'))+'</td></tr>'}).join('')+'</tbody></table></div><div class="row" style="margin-top:10px"><button class="btn b" data-a="pinit">Herkes için inisiyatif at</button></div>'+(initOrder?'<h3>İnisiyatif sırası</h3>'+initOrder.map((x,i)=>'<div class="li"><span class="dot on">'+(i+1)+'</span><span class="n">'+esc(x.n)+' <span class="mute">d20 '+x.r+' '+sgn(x.b)+'</span></span><span class="v">'+x.t+'</span></div>').join(''):'')+'</div>'}
 function membersHTML(){const ms=members.slice();if(!ms.some(m=>m.id===uid))ms.push({id:uid,name:party.name,role:party.role});ms.sort((a,b)=>(b.role==='gm')-(a.role==='gm')||(a.id===uid?-1:b.id===uid?1:0));return ms.map(m=>{const cs=memberChars(m);return'<div class="card"><h2>'+esc(m.name||'İsimsiz')+(m.role==='gm'?' <span class="tag">GM</span>':' <span class="tag t">Oyuncu</span>')+(m.id===uid?' <span class="mute">(sen)</span>':(typeof sb!=='undefined'&&sb&&fbUser?' <button class="btn sm r" style="float:right;font-family:inherit" data-kick="'+esc(m.id)+'">Çıkar</button>':''))+'</h2>'+(cs.length?cs.map(c=>pcard(c,m)).join(''):'<p class="mute">'+(m.role==='gm'?'GM':'Henüz karakter paylaşmadı.')+'</p>')+'</div>'}).join('')}
 /* ================= PARTİ NOTLARI (Supabase) ================= */
 let notes=[],notesUnsub=null,noteFilter='open',noteDraft='',noteCat='genel',notesErr='',notesLoad=null;
@@ -943,7 +954,7 @@ function renderParty(){const el=$('#v-party');if(!el)return;let h='';
 function partyView(mid,cid){const m=members.find(x=>x.id===mid)||{id:uid};const c=memberChars(m).find(x=>x.id===cid);if(!c)return;
  const R=resources(c);const ws=[{id:'_u',name:'Unarmed Strike',unarmed:true}].concat(c.inv.filter(i=>i.kind==='weapon'));
  const sp=c.classes.filter(x=>CL[x.c].cast).map(x=>{const a=(c.prep[x.c]||[]).concat(alwaysSpells(c,x)),k=(c.cants[x.c]||[]);return(a.length||k.length)?'<p><b>'+CL[x.c].n+'</b> · DC '+(8+pb(c)+mod(c,castAb(c,x))+(+scfg(c,x).dc||0))+'<br><span class="mute">'+esc(k.concat(a).join(', '))+'</span></p>':''}).join('');
- openM('<h2>'+esc(c.name)+'</h2><p class="mute">'+esc((RACES[c.race]||RACES.custom).n+' · '+className(c)+(c.bg?' · '+c.bg:''))+' · PB '+sgn(pb(c))+'</p>'+
+ openM('<div class="row" style="gap:12px;flex-wrap:nowrap">'+avatar(c,72)+'<h2 style="margin:0">'+esc(c.name)+'</h2></div><p class="mute">'+esc((RACES[c.race]||RACES.custom).n+' · '+className(c)+(c.bg?' · '+c.bg:''))+' · PB '+sgn(pb(c))+'</p>'+
  '<div class="grid3">'+AB.map(a=>'<div class="ab"><div class="k">'+ABN[a]+'</div><div class="m">'+sgn(mod(c,a))+'</div><div class="s">'+score(c,a)+' · save '+sgn(saveVal(c,a))+'</div></div>').join('')+'</div>'+
  '<h3>Beceriler</h3><p>'+(SK.filter(([k])=>c.skills[k]).map(([k,n,a])=>esc(n)+' '+sgn(skillVal(c,k,a))+(c.skills[k]===2?' (E)':'')).join(' · ')||'<span class="mute">—</span>')+'</p>'+
  '<h3>Saldırılar</h3>'+ws.map(it=>{const s=it.unarmed?unarmed(c):weaponStats(c,it);return'<div class="li"><span class="n">'+esc(it.name)+'</span><span class="mute">'+sgn(s.atk)+' · '+esc(s.dmg)+sgn(s.dmb)+'</span></div>'}).join('')+
@@ -963,7 +974,7 @@ function subOpts(k,s){return'<option value="">—</option>'+Object.entries(CL[k]
 function classRow(i,x){const req=i===0;return'<div class="crow" data-ci="'+i+'"><div class="grid3"><div><label class="fl">'+(i?'Multiclass '+i:'Ana sınıf')+'</label><select class="cC">'+(req?'':'<option value="">— yok —</option>')+CLK.map(k=>'<option value="'+k+'"'+(x&&x.c===k?' selected':'')+'>'+CL[k].n+'</option>').join('')+'</select></div><div><label class="fl">Seviye</label><select class="cL">'+Array.from({length:20},(_,j)=>'<option'+(x&&+x.l===j+1?' selected':'')+'>'+(j+1)+'</option>').join('')+'</select></div><div><label class="fl">Alt sınıf</label><select class="cS">'+(x&&x.c?subOpts(x.c,x.s):'<option value="">—</option>')+'</select></div></div><input class="cN" placeholder="Kitaptan alt sınıf adı (ör. Circle of the Moon)" value="'+esc(x&&x.sn||'')+'" style="margin-top:6px"></div>'}
 function editModal(isNew){const c=isNew?blank():cur;editModal.c=c;editModal.isNew=isNew;
  const cost={8:0,9:1,10:2,11:3,12:4,13:5,14:7,15:9};
- openM('<h2>'+(isNew?'Yeni karakter':'Karakteri düzenle')+'</h2><label class="fl">Ad</label><input id="cName" value="'+esc(c.name)+'"><div class="grid2"><div><label class="fl">Irk</label><select id="cRace">'+Object.entries(RACES).map(([k,r])=>'<option value="'+k+'"'+(k===c.race?' selected':'')+'>'+r.n+'</option>').join('')+'</select></div><div><label class="fl">Background</label><input id="cBg" value="'+esc(c.bg)+'" placeholder="ör. Acolyte"></div></div>'+
+ editModal.img=c.img||'';openM('<h2>'+(isNew?'Yeni karakter':'Karakteri düzenle')+'</h2><div class="row" style="align-items:center;gap:12px"><span id="cAvPrev">'+avatar(c,72)+'</span><div class="row"><label class="btn sm" style="display:inline-flex;align-items:center;cursor:pointer">Resim seç<input type="file" id="cImg" accept="image/*" style="display:none"></label><button class="btn sm r" data-m="imgdel">Resmi kaldır</button></div></div><p class="mute" style="margin:4px 0 0">Kare olarak kırpılır ve küçültülür; partide adının yanında görünür.</p><label class="fl">Ad</label><input id="cName" value="'+esc(c.name)+'"><div class="grid2"><div><label class="fl">Irk</label><select id="cRace">'+Object.entries(RACES).map(([k,r])=>'<option value="'+k+'"'+(k===c.race?' selected':'')+'>'+r.n+'</option>').join('')+'</select></div><div><label class="fl">Background</label><input id="cBg" value="'+esc(c.bg)+'" placeholder="ör. Acolyte"></div></div>'+
  '<h3>Sınıflar</h3>'+[0,1,2].map(i=>classRow(i,c.classes[i])).join('')+'<p class="mute">Toplam seviye en fazla 20. Kaydırınca HP otomatik hesaplanır.</p><label class="fl">Maks HP (boş = otomatik, ortalama)</label><input id="cHp" type="number" value="'+esc(c.hpOv)+'">'+
  '<h3>Temel skorlar</h3><div class="row"><button class="btn sm" data-m="std">Standart dizi</button><span class="mute" id="pbCost"></span></div><div class="grid3">'+AB.map(a=>'<div><label class="fl">'+ABN[a]+'</label><input type="number" inputmode="numeric" id="b_'+a+'" value="'+esc(c.base[a])+'"></div>').join('')+'</div><h3>Ek ASI / feat / ırk bonusları</h3><div class="grid3">'+AB.map(a=>'<div><label class="fl">'+ABN[a]+'</label><input type="number" inputmode="numeric" id="x_'+a+'" value="'+esc(c.asi[a])+'"></div>').join('')+'</div><p class="mute">ASI’ları buraya ekle. Irk bonusları otomatik eklenir. Point buy: 27 puan.</p><div class="row" style="margin-top:14px"><button class="btn p" data-m="savechar">Kaydet</button><button class="btn" data-m="close">Vazgeç</button></div>');
  const upd=()=>{let t=0,ok=true;AB.forEach(a=>{const v=+$('#b_'+a).value;if(cost[v]==null)ok=false;else t+=cost[v]});$('#pbCost').textContent=ok?'Point buy: '+t+'/27':'Point buy dışı değerler'};upd();$('#modalIn').oninput=upd;
@@ -981,6 +992,7 @@ $('#nav').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
 $('#charSel').addEventListener('change',e=>{cur=chars.find(c=>c.id===e.target.value)||null;if(!cur){renderAll();return}saveLocal();refCls=cur.classes[0].c;renderAll();if(document.querySelector('nav button.on').style.display==='none')go('sheet')});
 $('#newChar').addEventListener('click',()=>editModal(true));
 $('#saveSt').addEventListener('click',saveModal);
+$('#hAv').addEventListener('click',()=>{if(cur)editModal(false)});
 $('#dice').addEventListener('click',()=>{openM('<h2>Zar</h2><div class="grid3">'+[4,6,8,10,12,20,100].map(d=>'<button class="btn" data-m="die" data-d="'+d+'">d'+d+'</button>').join('')+'<button class="btn" data-m="stats">4d6 skor</button></div><label class="fl">Formül</label><div class="row"><input id="dExpr" placeholder="2d6+3" style="flex:1"><button class="btn p" data-m="expr">At</button></div><h3>Geçmiş</h3>'+(rollLog.length?rollLog.map(r=>'<div class="li"><span class="n">'+esc(r.label)+'<br><span class="mute">'+esc(r.det)+' · '+r.t+'</span></span><span class="v">'+esc(r.total)+'</span></div>').join(''):'<p class="mute">Henüz zar atılmadı.</p>')+'<button class="btn" data-m="close" style="margin-top:10px">Kapat</button>')});
 
 let pressT=null,longP=false;
@@ -989,6 +1001,7 @@ document.addEventListener('pointerup',()=>clearTimeout(pressT));
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.id==='auP'||e.target.id==='auU')){e.preventDefault();authDo('in')}});
 document.addEventListener('input',e=>{if(e.target.id==='nBody')noteDraft=e.target.value;if(e.target.id==='miQ'){miQ=e.target.value;miRender()}});
 document.addEventListener('change',e=>{const c=cur,t=e.target;
+ if(t.id==='cImg'&&t.files&&t.files[0]){readAvatar(t.files[0]).then(d=>{editModal.img=d;const pv=$('#cAvPrev');if(pv)pv.innerHTML=avatar({img:d},72)}).catch(()=>show('Resim okunamadı','!','Başka bir resim dene'));return}
  if(t.id==='pNameE'&&party){party.name=t.value.trim().slice(0,40)||'Oyuncu';saveLocal();partyWrite();return}
  if(t.id==='pRoleE'&&party){party.role=t.value==='gm'?'gm':'player';saveLocal();partyWrite();return}
  if(!c)return;
@@ -1099,7 +1112,8 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(m==='expr'){const r=rollDice($('#dExpr').value);if(r)show($('#dExpr').value,r.t,'['+r.r.join(', ')+'] '+sgn(r.b));else show('Formül','?','ör. 2d6+3');return}
  if(m==='std'){stdArray();return}
  if(m==='lvl'){const x=c.classes[+d.i];x.l++;if(c.hpOv===''||c.hpOv==null)c.hp+=CL[x.c].hd/2+1+mod(c,'con')+(c.race==='hill-dwarf'?1:0)+(x.c==='sorcerer'&&x.s==='draconic'?1:0);closeM();const nf=CL[x.c].f.filter(f=>f[0]===x.l).map(f=>f[1]);if(CL[x.c].asi.includes(x.l))nf.push('ASI');if(x.l===CL[x.c].subL)nf.push('Alt sınıf seç');show('Seviye atladın!',CL[x.c].n+' '+x.l,nf.join(', ')||'Yeni özellik yok');renderAll();save(c);return}
- if(m==='savechar'){const x=editModal.c;x.name=$('#cName').value.trim()||'İsimsiz';x.race=$('#cRace').value;x.bg=$('#cBg').value;x.hpOv=$('#cHp').value;AB.forEach(a=>{x.base[a]=+$('#b_'+a).value||8;x.asi[a]=+$('#x_'+a).value||0});
+ if(m==='imgdel'){editModal.img='';const pv=$('#cAvPrev');if(pv)pv.innerHTML=avatar({name:($('#cName')||{}).value||'?'},72);return}
+ if(m==='savechar'){const x=editModal.c;x.img=imgOk(editModal.img)?editModal.img:'';x.name=$('#cName').value.trim()||'İsimsiz';x.race=$('#cRace').value;x.bg=$('#cBg').value;x.hpOv=$('#cHp').value;AB.forEach(a=>{x.base[a]=+$('#b_'+a).value||8;x.asi[a]=+$('#x_'+a).value||0});
   const rows=[...document.querySelectorAll('.crow')].map(r=>({c:r.querySelector('.cC').value,l:+r.querySelector('.cL').value,s:r.querySelector('.cS').value,sn:r.querySelector('.cN').value})).filter(r=>r.c);
   const seen=new Set();const cls=rows.filter(r=>!seen.has(r.c)&&seen.add(r.c));const tot=cls.reduce((s,r)=>s+r.l,0);if(tot>20){show('Toplam seviye',tot,'En fazla 20 olabilir');return}
   x.classes=cls;if(!x.classes.find(y=>y.c==='artificer')){x.infused=[]}
