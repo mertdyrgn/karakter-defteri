@@ -67,6 +67,9 @@ DM paneli dört alt modüle bölündü; her biri ayrı yayınlanır ve test edil
 - Modül 1 (karakter paneli) — tamamlandı.
 - Modül 11a (DM temeli + inisiyatif) — tamamlandı.
 - 11a eki: çoklu DM — bir partide birden çok DM; her DM'in paneli ve savaşı ayrı; ek DM'in savaşı varsayılan olarak oyunculara gizli; kurucu ek DM'leri çıkarabilir; DM'likten/partiden çıkanın DM verisi silinir. Test ortamı merkezi sahte sunucuya (`tests/mock_server.py`) taşındı; sekmeler arası localStorage gecikmesinin yol açtığı sahte hatalar giderildi.
+- Durum etkileri (adım A) — 2014 kurallarıyla durumlar zarlara otomatik etki eder (Poisoned → saldırı/kontrol dezavantajı, Paralyzed/Stunned → STR/DEX save otomatik başarısız, Restrained → hız 0 vb.); Exhaustion 0–6 seviye; avantaj+dezavantaj birbirini götürür.
+- DM → oyuncu (adım B) — hasar, iyileştirme, geçici HP, durum ver/kaldır, exhaustion ±; tek karaktere veya tüm partiye; oyuncunun sayfasında DM günlüğü ve geri al.
+- Modül 11b (adım C) — DM gizli zarı (oyuncuya hiçbir şey gitmez; oyuncunun durumları hesaba katılır) ve oyuncudan zar isteği (oyuncuda alt çubuk → tek dokunuşla atar, sonuç DM'e döner). DC yalnız DM cihazında kalır, oyuncuya gönderilmez.
 
 ## 4. Doğrulama
 
