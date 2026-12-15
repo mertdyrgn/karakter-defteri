@@ -1,3 +1,4 @@
+import base64
 """Karakter Defteri regresyon testleri.
 
 Çalıştırma:  python3 tests/regression.py
@@ -46,7 +47,7 @@ def main():
                 pg.add_init_script("if(!sessionStorage.getItem('seeded')){sessionStorage.setItem('seeded','1');"
                                    "localStorage.setItem('artcomp'," + json.dumps(json.dumps(preset)) + ")}")
             pg.on('pageerror', lambda e: errors.append(f'{uid}: {e}'))
-            pg.on('console', lambda m: errors.append(f'{uid} console: {m.text}') if m.type == 'error' and 'net::' not in m.text and 'Failed to load resource' not in m.text else None)
+            pg.on('console', lambda m: errors.append(f'{uid} console: {m.text}') if m.type in ('error','warning') and 'net::' not in m.text and 'Failed to load resource' not in m.text else None)
             pg.goto(url)
             pg.wait_for_timeout(500)
             return pg
@@ -332,6 +333,43 @@ def main():
         check('oturum günlüğü: DM hasarı ve ödül yazıldı', any('hasar' in b for b in lg) and any('ödül aldı' in b for b in lg), lg[:6])
         check('günlük parti ekranında', 'Oturum günlüğü' in a.inner_text('#v-party') and 'ödül aldı' in a.inner_text('#pLog'))
         g.click('[data-dmtab=dm]') if g.locator('#dmPanel').count() == 0 else None
+        # 10b-6. Parti paketi: takvim, ortak çanta, paylaşımlar, zar geçmişi
+        tap(a, '[data-a=schedset]'); a.fill('#scAt', '2030-01-05T19:30'); a.fill('#scN', 'Bora’nın hanı'); a.click('[data-m=schsave]'); a.wait_for_timeout(600)
+        pm = next(r for r in server.t['party_meta'] if r['code'] == code)
+        check('oturum tarihi kaydedildi, parti adı korundu', pm.get('next_at', '').startswith('2030-01-05') and pm.get('name') == 'Kuzey Yolcuları', pm)
+        tap(a, '[data-rsvp=yes]'); a.wait_for_timeout(1200); g.click('[data-dmtab=party]'); g.wait_for_timeout(600)
+        check('katılım (RSVP) görünür', 'Geliyor' in g.inner_text('#pSched'), g.inner_text('#pSched'))
+        with a.expect_download() as dl: tap(a, '[data-a=schedics]')
+        check('takvim dosyası (.ics)', dl.value.suggested_filename == 'oturum.ics')
+        g.click('[data-dmtab=dm]'); g.wait_for_timeout(300)
+        tap(g, '[data-dmloot=all]'); g.fill('#lc_gp', '10'); g.check('#lbag'); g.locator('#lootRows .lN').nth(0).fill('Potion of Healing'); g.click('[data-m=lootsend]'); g.wait_for_timeout(1500)
+        check('DM ganimeti ortak çantaya koydu', len(server.t['party_bag']) == 1 and pm.get('coins', {}).get('gp') == 10, (server.t['party_bag'], pm.get('coins')))
+        a.wait_for_timeout(1200)
+        check('oyuncu çantayı görüyor', 'Potion of Healing' in a.inner_text('#pBag') and '10 gp' in a.inner_text('#pBag'))
+        inv0 = len(ev(a, '__t.cur.inv')); tap(a, '#pBag [data-bagtake]'); a.wait_for_timeout(600)
+        check('çantadan alındı (tek kişi)', len(ev(a, '__t.cur.inv')) == inv0 + 1 and len(server.t['party_bag']) == 0)
+        gp0 = ev(a, '__t.cur.coins.gp') or 0; n_pc = sum(len(m.get('chars') or []) for m in server.t['party_members'] if m['code'] == code) or 1
+        tap(a, '[data-a=bagcoin]'); a.click('[data-m=bcshare]'); a.wait_for_timeout(600)
+        check('“payımı al” bölüştürdü', ev(a, '__t.cur.coins.gp') == gp0 + 10 // n_pc and pm['coins']['gp'] == 10 - 10 // n_pc, (gp0, n_pc, pm['coins']))
+        tap(a, '[data-a=bagput]'); a.click('[data-m=bagput]'); a.wait_for_timeout(600)
+        check('eşya çantaya kondu', len(server.t['party_bag']) == 1 and len(ev(a, '__t.cur.inv')) == inv0)
+        tap(g, '[data-a=honew]'); g.fill('#hoT', 'Kuzey haritası'); g.fill('#hoN', 'Dağların ötesi')
+        g.set_input_files('#hoF', files=[{'name': 'm.png', 'mimeType': 'image/png', 'buffer': base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==')}])
+        g.click('[data-m=hosave]'); g.wait_for_timeout(800)
+        check('DM görsel paylaştı', len(server.t['party_handouts']) == 1 and str(server.t['party_handouts'][0].get('img', '')).startswith('data:image/jpeg'))
+        a.wait_for_timeout(1200)
+        check('oyuncu paylaşımı görüyor', 'Kuzey haritası' in a.inner_text('#pHo'))
+        tap(a, '#pHo [data-ho]'); check('paylaşım açılır', 'Dağların ötesi' in a.inner_text('#modalIn')); a.click('#modalIn [data-m=close]')
+        check('oyuncu görsel paylaşamaz', server.handle({'op': 'insert', 'me': 'id_alice', 'table': 'party_handouts', 'row': {'code': code, 'title': 'x'}}).get('error') is not None)
+        nr = len([r for r in server.t['party_log'] if r['kind'] == 'roll'])
+        a.click('nav button[data-v=sheet]'); a.wait_for_timeout(100); a.locator('[data-roll-ab]').first.click(); a.wait_for_timeout(500)
+        check('açık zar partiye düştü', len([r for r in server.t['party_log'] if r['kind'] == 'roll']) == nr + 1)
+        a.click('nav button[data-v=party]'); a.wait_for_timeout(800)
+        check('zar geçmişi kartı', 'Zar geçmişi' in a.inner_text('#v-party') and '→' in a.inner_text('#pRolls'))
+        a.uncheck('#pRolls [data-share]'); a.click('nav button[data-v=sheet]'); a.locator('[data-roll-ab]').first.click(); a.wait_for_timeout(500)
+        check('paylaşım kapalıyken zar gitmez', len([r for r in server.t['party_log'] if r['kind'] == 'roll']) == nr + 1)
+        lgt = a.inner_text('#pLog') if a.locator('#pLog').count() else ''; rb = [r['body'] for r in server.t['party_log'] if r['kind'] == 'roll']; check('zarlar oturum günlüğünde değil', not any(b in lgt for b in rb), rb[:2])
+        a.click('nav button[data-v=party]'); a.wait_for_timeout(300)
         r = server.handle({'op': 'insert', 'me': 'id_alice', 'table': 'dm_events', 'row': {'code': code, 'from_dm': 'id_alice', 'to_user': 'id_dm', 'char_id': 'x', 'kind': 'dmg', 'payload': {'n': 5}}})
         check('DM olmayan olay gönderemez', r.get('error') is not None)
         a.click('nav button[data-v=party]'); a.wait_for_timeout(300)
@@ -477,7 +515,9 @@ def main():
 
         # 15. Şifre kurtarma
         check('kurtarma kodu sunucuda', server.recovery.get('alice@oyuncu.karakterdefteri.app') == alice_rc.replace('-', ''))
-        a.click('#saveSt'); a.wait_for_timeout(100)
+        a.keyboard.press('Escape'); ev(a, "document.getElementById('modal').classList.remove('on')"); a.wait_for_timeout(100)
+        a.click('#saveSt'); a.wait_for_timeout(300)
+        if not a.locator('#modalIn [data-a=pwch]').count(): print('MODAL', repr(a.inner_text('#modalIn')[:300]))
         a.click('#modalIn [data-a=pwch]'); a.fill('#pwA', 'yeni1234'); a.fill('#pwB', 'yeni1234'); a.click('[data-m=pwdo]'); a.wait_for_timeout(200)
         check('şifre değiştirildi', server.users['alice@oyuncu.karakterdefteri.app']['pw'] == 'yeni1234')
         a.click('#saveSt'); a.click('#modalIn [data-a=fbout]'); a.wait_for_timeout(300)

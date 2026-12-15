@@ -35,7 +35,7 @@
     createClient: () => ({
       from: q,
       rpc: (fn, args) => call({ op: 'rpc', fn, args, table: '_' }).then(r => ({ data: r.data === undefined ? null : r.data, error: r.error || null })),
-      channel() { const c = { on(a, b, fn) { c.fn = fn; return c; }, subscribe() { chans.push(() => c.fn && c.fn()); return c; } }; return c; },
+      channel() { const c = { fns: [], on(a, b, fn) { c.fns.push(fn); return c; }, subscribe() { chans.push(() => c.fns.forEach(f => f())); return c; } }; return c; },
       removeChannel() {},
       auth: {
         onAuthStateChange(cb) { cbs.push(cb); setTimeout(() => cb('INITIAL_SESSION', me ? { user: me } : null), 5); },
