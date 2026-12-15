@@ -4,7 +4,7 @@ D&D 5e (2014 kuralları) için karakter oluşturucu ve takip sitesi: 13 sınıf 
 
 - Tek dosya: `index.html`. Sunucu gerekmez; GitHub Pages ile yayınlanır.
 - Karakterler tarayıcıda (localStorage + IndexedDB) otomatik kaydedilir. "Kayıt & yedek" ile .json dosyasına alınıp geri yüklenebilir.
-- Parti modu için Firebase bağlantısı gerekir (henüz kapalı).
+- Google ile giriş yapınca karakterler hesaba kaydedilir (her cihazda aynı) ve parti modu açılır. Bunun için `index.html` içindeki `FIREBASE_CONFIG` doldurulmalı ve `firestore.rules` Firebase konsoluna yapıştırılmalı.
 
 Telefonda: siteyi Safari'de aç → Paylaş → "Ana Ekrana Ekle".
 
