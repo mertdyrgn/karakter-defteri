@@ -663,6 +663,21 @@ def main():
         hitT(9, 'slashing'); check('Rage: kesici hasara direnç', ev(a, '__t.cur.hp') == h0 - 18)
         ev(a, "__t.cur.race='human'"); a.fill('#hpAmt', '200'); a.click('[data-a=heal]')
 
+        # 20. Yapıştır → eşya
+        a.click('nav button[data-v=lib]'); a.wait_for_timeout(150)
+        a.fill('#pasteTxt', "Gloom Lantern\nWondrous item, uncommon (requires attunement)\nThis lantern has 3 charges. 🔥 #dnd #5e\n\nSword of Embers\nWeapon (longsword), rare\nYou gain a +1 bonus to attack and damage rolls made with this magic weapon.\n\nWarded Plate\nArmor (plate), very rare\nYou have a +2 bonus to AC while wearing this armor.")
+        a.fill('#pasteUrl', 'https://example.com/post/1')
+        a.click('[data-a=pasteparse]'); a.wait_for_timeout(100)
+        pv = a.inner_text('#pastePrev')
+        check('yapıştırılan metinden 3 eşya ayrıştı', '3 eşya bulundu' in pv and '3 charge' in pv and 'Saldırı/hasar +1' in pv and 'AC +2' in pv, pv[:300])
+        a.uncheck('[data-pchk="2"]'); a.click('[data-a=pasteadd]'); a.wait_for_timeout(150)
+        lb = ev(a, 'JSON.parse(localStorage.getItem("artcomp_id_alice")||localStorage.getItem("artcomp")||"{}").lib||[]')
+        names = [x['name'] for x in lb]
+        check('seçilen 2 eşya kitaplıkta', 'Gloom Lantern' in names and 'Sword of Embers' in names and 'Warded Plate' not in names, names[-4:])
+        gl = next(x for x in lb if x['name'] == 'Gloom Lantern'); sw = next(x for x in lb if x['name'] == 'Sword of Embers')
+        check('alanlar doğru (nadirlik, attunement, charge, silah zarı, link, hashtag temizliği)', gl['rar'] == 'Uncommon' and gl['att'] and gl['ch'] == 3 and '#dnd' not in gl['desc'] and sw['type'] == 'weapon' and sw['atkB'] == 1 and sw['dice'] == '1d8' and gl['url'] == 'https://example.com/post/1')
+        check('kitaplıkta kaynak linki', a.locator('#v-lib a[href="https://example.com/post/1"]').count() == 2)
+
         check('konsol/sayfa hatası yok', not errors, '; '.join(errors[:5]))
         br.close()
 
