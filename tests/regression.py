@@ -710,6 +710,17 @@ def main():
         check('büyü adına dokununca açıklama', 'Süreklilik' in a.inner_text('#modalIn') or 'SRD 5.1’de yok' in a.inner_text('#modalIn'))
         a.click('#modalIn [data-m=close]')
 
+        # 22. Büyü listesi açık kalıyor mu
+        a.click('nav button[data-v=spells]'); a.wait_for_timeout(300)
+        ev(a, "(()=>{document.querySelectorAll('#v-spells details').forEach(d=>d.open=false);const d=[...document.querySelectorAll('#v-spells details')].find(d=>d.querySelector('summary').textContent.trim().startsWith('1.'));d.querySelector('summary').click();return 1})()")
+        a.wait_for_timeout(100)
+        def lv1open(): return ev(a, "!![...document.querySelectorAll('#v-spells details')].find(d=>d.querySelector('summary').textContent.trim().startsWith('1.')&&d.open)")
+        check('1. seviye listesi açıldı', lv1open())
+        a.wait_for_timeout(6000)
+        check('kendi kendine kapanmıyor (6 sn)', lv1open())
+        ev(a, "(()=>{const d=[...document.querySelectorAll('#v-spells details')].find(d=>d.open);d.querySelector('[data-prep]:not([disabled])').click();return 1})()"); a.wait_for_timeout(300)
+        check('büyü seçince liste açık kalıyor', lv1open())
+
         check('konsol/sayfa hatası yok', not errors, '; '.join(errors[:5]))
         br.close()
 
