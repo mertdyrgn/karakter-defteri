@@ -130,3 +130,5 @@ create policy "dms leave or owner removes" on public.party_dms for delete to aut
 -- 5 yanlış denemede 15 dk kilit; kod tek kullanımlık). Ayrıntı: migration "party_meta_private_msgs_log_recovery".
 -- 2026-12-16: party_bag (ortak çanta; alma = delete returning), party_meta.coins + bag_coins(p_delta) RPC (atomik, eksiye düşmez),
 -- party_meta.next_at/next_note, party_rsvp, party_handouts (sadece DM ekler, sıkıştırılmış data:image). Migration "party_bag_handouts_schedule".
+-- 2026-12-16: party_unid (tanımlanmamış eşyanın gerçek hali; sadece koyan DM okur) + identify_item(p_secret) RPC
+-- (partideki herkes çağırabilir; gerçek eşyayı döndürür, çantadaki kopyayı açar, sırrı siler). Migration "unidentified_items".

@@ -6,7 +6,7 @@ kuralları supabase/schema.sql ile aynı mantıkla burada uygulanır.
 """
 import copy, random, string, datetime
 
-TABLES = ['characters', 'party_members', 'party_notes', 'parties', 'party_dms', 'dm_combat', 'combat_public', 'dm_events', 'party_meta', 'dm_private', 'party_msgs', 'party_log', 'party_bag', 'party_handouts', 'party_rsvp']
+TABLES = ['characters', 'party_members', 'party_notes', 'parties', 'party_dms', 'dm_combat', 'combat_public', 'dm_events', 'party_meta', 'dm_private', 'party_msgs', 'party_log', 'party_bag', 'party_handouts', 'party_rsvp', 'party_unid']
 
 
 def gone_dm(self, r):
@@ -70,6 +70,8 @@ class MockSupabase:
             return [r for r in rows if r['user_id'] == me or (c and r['code'] == c)]
         if table == 'party_meta':
             return [r for r in rows if c and r['code'] == c]
+        if table == 'party_unid':
+            return [r for r in rows if r['dm'] == me and self.is_dm(me, r['code'])]
         if table in ('party_log', 'party_bag', 'party_handouts', 'party_rsvp'):
             return [r for r in rows if c and r['code'] == c]
         if table == 'party_msgs':
@@ -94,7 +96,7 @@ class MockSupabase:
             return r['code']
         if table == 'party_rsvp':
             return (r['code'], r['user_id'])
-        if table in ('party_bag', 'party_handouts'):
+        if table in ('party_bag', 'party_handouts', 'party_unid'):
             return r['id']
         if table == 'party_dms':
             return (r['code'], r['user_id'])
@@ -140,6 +142,15 @@ class MockSupabase:
                 if len(c) < 12:
                     return {'data': False}
                 self.recovery[em] = c.upper(); return {'data': True}
+            if p['fn'] == 'identify_item':
+                c = self.my_code(me); sid = p['args']['p_secret']
+                r = next((x for x in self.t['party_unid'] if x['id'] == sid and x['code'] == c), None)
+                if not r:
+                    return {'data': None}
+                for b in self.t['party_bag']:
+                    if b['code'] == c and (b.get('item') or {}).get('unid') == sid:
+                        b['item'] = copy.deepcopy(r['item'])
+                self.t['party_unid'].remove(r); self.changed(); return {'data': copy.deepcopy(r['item'])}
             if p['fn'] == 'bag_coins':
                 c = self.my_code(me); d = p['args']['p_delta']
                 m = next((r for r in self.t['party_meta'] if r['code'] == c), None)
@@ -216,6 +227,10 @@ class MockSupabase:
                 row.setdefault('id', 'm' + ''.join(random.choices(string.ascii_lowercase + string.digits, k=10)))
                 row.setdefault('read', False)
                 row['created_at'] = datetime.datetime.utcnow().isoformat() + 'Z'
+            elif table == 'party_unid':
+                if row.get('dm') != me or not self.is_dm(me, row['code']) or row['code'] != self.my_code(me):
+                    return denied
+                row['id'] = 'u' + ''.join(random.choices(string.ascii_lowercase + string.digits, k=10))
             elif table == 'party_bag':
                 if row.get('code') != self.my_code(me):
                     return denied
@@ -249,7 +264,7 @@ class MockSupabase:
             if table == 'parties':
                 self.t['party_dms'] = [d for d in self.t['party_dms'] if not (d['code'] == row['code'] and d['user_id'] == row['dm'])] + [{'code': row['code'], 'user_id': row['dm'], 'is_owner': True}]
             self.changed()
-            return {'data': None, 'error': None}
+            return {'data': [copy.deepcopy(row)], 'error': None}
 
         if op == 'update':
             if table == 'party_members' and any(r['user_id'] != me for r in rows):
@@ -279,7 +294,7 @@ class MockSupabase:
                 dele = [r for r in rows if r['dm'] == me]
             if table == 'party_dms':
                 dele = [r for r in rows if r['user_id'] == me or self.is_owner(me, r['code'])]
-            if table in ('dm_combat', 'combat_public', 'dm_private'):
+            if table in ('dm_combat', 'combat_public', 'dm_private', 'party_unid'):
                 dele = [r for r in rows if r['dm'] == me]
             if table == 'party_log':
                 dele = [r for r in rows if r['author'] == me or self.is_dm(me, r['code'])]
