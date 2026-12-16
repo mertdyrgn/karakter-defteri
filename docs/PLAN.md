@@ -83,6 +83,7 @@ DM paneli dört alt modüle bölündü; her biri ayrı yayınlanır ve test edil
 - Savaş paketi (Modül 2–3) — süreli etkiler (Bless, Shield of Faith… zar/AC bonusları otomatik, savaş turunda süre azalır), büyü yapma penceresi (slot/pact seçimi, upcast, ritual, concentration, DC ve saldırı), kısa dinlenme sihirbazı (hit die tek tek), savaş modu ekranı (HP, AC, aksiyon takibi, saldırılar, hazır büyüler, kaynaklar).
 - Parti paketi — ortak çanta (eşya ve para; alma işlemi atomik, “payımı al”), DM’in görsel/mektup paylaşımı, sonraki oturum + katılım + .ics takvim, ortak zar geçmişi (kapatılabilir).
 - Karakter paketi (Modül 4, 7, 8, 10) — kuşanılanlar kartı (el/yüzük uyarıları, tek zırh/kalkan), yardımcılar (Steel Defender, familiar, binek hazırları), yazdırılabilir karakter kâğıdı (PDF), alet yeterlilikleri + expertise, üretim projeleri (PHB: günde 5 gp).
+- SRD 5.1 verisi (CC-BY-4.0) — srd/spells.json (319 büyü), srd/monsters.json (334 canavar), srd/ref.json (büyülü eşya, ekipman, sınıf/ırk özellikleri, feat, background, durumlar, kurallar); gerektiğinde yüklenir. Kitaplık’ta SRD başvuru araması, büyü adına dokununca açıklama, DM’de canavar adı yazınca AC/HP/CR/inisiyatif dolması, savaşta stat bloğu ve canavar saldırı zarları. Lisans notu: srd/KAYNAK.txt ve başvuru kartı.
 
 ## 4. Doğrulama
 

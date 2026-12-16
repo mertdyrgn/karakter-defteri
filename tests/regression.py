@@ -25,6 +25,7 @@ def build_test_copy():
     d = tempfile.mkdtemp()
     p = os.path.join(d, 'index.html')
     open(p, 'w', encoding='utf-8').write(s)
+    import shutil; shutil.copytree(os.path.join(os.path.dirname(SRC), 'srd'), os.path.join(d, 'srd'))
     return 'file://' + p
 
 results = []
@@ -34,7 +35,7 @@ def check(name, cond, detail=''):
 def main():
     url = build_test_copy()
     with sync_playwright() as pw:
-        br = pw.chromium.launch()
+        br = pw.chromium.launch(args=['--allow-file-access-from-files'])
         ctx = br.new_context(viewport={'width': 390, 'height': 844}, accept_downloads=True)
         server = MockSupabase()
         ctx.expose_function('__sbq', server.handle)
@@ -125,7 +126,7 @@ def main():
         a.click('nav button[data-v=lib]')
         a.fill('#libJson', '[{"kind":"item","name":"Test Muskası","att":true,"acB":1,"svB":1,"ch":3}]')
         a.click('[data-a=libimp]')
-        check('kitaplığa eklendi', 'Test Muskası' in a.inner_text('#v-lib'))
+        a.wait_for_timeout(300); ev(a, "document.querySelector('[data-lib2inv]').closest('details').open=true"); a.click('[data-lib2inv]')
         a.click('#v-lib details summary'); a.click('[data-lib2inv]')
         check('kitaplıktan envantere', ev(a, "!!__t.cur.inv.find(i=>i.name==='Test Muskası'&&i.reqAtt&&i.chMax===3)"))
 
@@ -386,6 +387,16 @@ def main():
         check('dirençsiz türde tam hasar', ev(a, '__t.cur.hp') == hpA - 9)
         a.fill('#hpAmt', '9'); a.click('[data-a=heal]'); a.wait_for_timeout(100)
         a.click('nav button[data-v=party]'); a.wait_for_timeout(300)
+        # 10b-8. SRD canavarları (DM)
+        tap(g, '[data-dm=addnpc]'); g.wait_for_timeout(600); g.fill('#nnName', 'Goblin'); g.dispatch_event('#nnName', 'input'); g.wait_for_timeout(100)
+        check('SRD canavarı kendiliğinden doldu (Goblin AC 15, 2d6)', g.input_value('#nnAc') == '15' and g.input_value('#nnHp') == '2d6' and g.input_value('#nnInit') == '2')
+        g.click('[data-m=npcadd]'); g.wait_for_timeout(300)
+        nlog = len([r for r in server.t['party_log'] if r['kind'] == 'roll'])
+        tap(g, '[data-mon=Goblin]'); g.wait_for_timeout(400)
+        check('stat bloğu açıldı', 'Scimitar' in g.inner_text('#modalIn') and 'Nimble Escape' in g.inner_text('#modalIn'))
+        g.locator('#modalIn .monblock [data-r20]').first.click(); g.wait_for_timeout(300)
+        check('canavar saldırısı atıldı, partiye paylaşılmadı', 'Goblin' in g.inner_text('#toast') and len([r for r in server.t['party_log'] if r['kind'] == 'roll']) == nlog, (g.inner_text('#toast'), len([r for r in server.t['party_log'] if r['kind'] == 'roll']), nlog))
+        g.click('#modalIn [data-m=close]')
         r = server.handle({'op': 'insert', 'me': 'id_alice', 'table': 'dm_events', 'row': {'code': code, 'from_dm': 'id_alice', 'to_user': 'id_dm', 'char_id': 'x', 'kind': 'dmg', 'payload': {'n': 5}}})
         check('DM olmayan olay gönderemez', r.get('error') is not None)
         a.click('nav button[data-v=party]'); a.wait_for_timeout(300)
@@ -677,6 +688,27 @@ def main():
         gl = next(x for x in lb if x['name'] == 'Gloom Lantern'); sw = next(x for x in lb if x['name'] == 'Sword of Embers')
         check('alanlar doğru (nadirlik, attunement, charge, silah zarı, link, hashtag temizliği)', gl['rar'] == 'Uncommon' and gl['att'] and gl['ch'] == 3 and '#dnd' not in gl['desc'] and sw['type'] == 'weapon' and sw['atkB'] == 1 and sw['dice'] == '1d8' and gl['url'] == 'https://example.com/post/1')
         check('kitaplıkta kaynak linki', a.locator('#v-lib a[href="https://example.com/post/1"]').count() == 2)
+
+        # 21. SRD başvuru
+        a.click('nav button[data-v=lib]'); a.wait_for_timeout(800)
+        check('SRD başvuru kartı ve lisans notu', 'SRD başvuru' in a.inner_text('#v-lib') and 'Creative Commons Attribution 4.0' in a.inner_text('#refCard'))
+        a.fill('#refQ', 'fireball'); a.wait_for_timeout(500)
+        check('büyü arama', a.locator('#refRes details').count() >= 1 and 'Fireball' in a.inner_text('#refRes'))
+        ev(a, "[...document.querySelectorAll('#refRes details')].find(d=>d.querySelector('summary').textContent.startsWith('Fireball')).open=true"); check('büyü metni (8d6)', '8d6' in a.inner_text('#refRes'))
+        a.select_option('#refC', 'monsters'); a.fill('#refQ', 'goblin'); a.wait_for_timeout(500)
+        check('canavar arama', 'Goblin' in a.inner_text('#refRes') and 'CR 1/4' in a.inner_text('#refRes'))
+        inv0 = len(ev(a, '__t.cur.inv'))
+        a.select_option('#refC', 'gear'); a.fill('#refQ', 'rope, hempen'); a.wait_for_timeout(500)
+        ev(a, "document.querySelector('#refRes details').open=true"); a.locator('#refRes [data-refadd]').first.click(); a.wait_for_timeout(300)
+        a.select_option('#refC', 'mi'); a.fill('#refQ', 'bag of holding'); a.wait_for_timeout(500)
+        ev(a, "document.querySelector('#refRes details').open=true"); a.locator('#refRes [data-refadd]').first.click(); a.wait_for_timeout(300)
+        nm = [i['name'] for i in ev(a, '__t.cur.inv')]
+        check('SRD ekipman ve büyülü eşya envantere eklendi', len(nm) == inv0 + 2 and 'Bag of Holding' in nm, nm[-3:])
+        a.click('nav button[data-v=spells]'); a.wait_for_timeout(200)
+        ev(a, "document.querySelectorAll('#v-spells details').forEach(d=>d.open=true)")
+        a.locator('#v-spells [data-spinfo]').first.click(); a.wait_for_timeout(600)
+        check('büyü adına dokununca açıklama', 'Süreklilik' in a.inner_text('#modalIn') or 'SRD 5.1’de yok' in a.inner_text('#modalIn'))
+        a.click('#modalIn [data-m=close]')
 
         check('konsol/sayfa hatası yok', not errors, '; '.join(errors[:5]))
         br.close()

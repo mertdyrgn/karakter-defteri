@@ -1,7 +1,7 @@
 // Karakter Defteri — çevrimdışı açılış için önbellek.
 // Sayfa önce ağdan alınır (güncellemeler hemen gelir), ağ yoksa önbellekten açılır.
 // Supabase (hesap/parti) istekleri önbelleğe alınmaz.
-const V = 'kd-v1';
+const V = 'kd-v2';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png'];
 const CDN = ['cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
@@ -13,6 +13,10 @@ self.addEventListener('fetch', e => {
     if (r.mode === 'navigate' || u.pathname.endsWith('.html') || u.pathname.endsWith('/')) {
       e.respondWith(fetch(r).then(res => { const cp = res.clone(); caches.open(V).then(c => c.put('./index.html', cp)); return res; })
         .catch(() => caches.match('./index.html')));
+      return;
+    }
+    if (u.pathname.endsWith('.json')) {
+      e.respondWith(caches.open(V).then(c => c.match(r).then(m => { const net = fetch(r).then(res => { if (res.ok) c.put(r, res.clone()); return res; }).catch(() => m); return m || net; })));
       return;
     }
     e.respondWith(caches.match(r).then(m => m || fetch(r).then(res => { if (res.ok) { const cp = res.clone(); caches.open(V).then(c => c.put(r, cp)); } return res; })));
