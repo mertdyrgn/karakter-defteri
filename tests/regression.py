@@ -323,8 +323,10 @@ def main():
         check('DM’e sonuç döndü', ms_ev.get('done') and (ms_ev.get('result') or {}).get('leveled'))
         g.wait_for_timeout(1500)
         check('DM seviyeyi görüyor', f'Sv {lv0 + 1}' in g.inner_text('#dmPanel'))
+        ev(a, "(()=>{const c=__t.cur;c.inv.push({id:'hatira1',kind:'gear',name:'Hatıra',qty:1});c.notes=(c.notes||'')+' sonradan';return 1})()")
         tap(g, '[data-dmms=undo]'); g.click('#modalIn [data-m=msundo]'); a.wait_for_timeout(1800)
         check('milestone geri alındı: eski seviye', ev(a, "__t.cur.classes.reduce((s,x)=>s+x.l,0)") == lv0)
+        check('geri almada sonradan eklenenler korundu', ev(a, "__t.cur.inv.some(i=>i.id==='hatira1')") and 'sonradan' in ev(a, "__t.cur.notes"))
         g.wait_for_timeout(1500)
         check('DM’de “geri alındı” ve Geri al düğmesi yok', 'geri alındı' in g.inner_text('#dmPanel') and g.locator('[data-dmms=undo]').count() == 0)
         # henüz atlamadan geri alınırsa istek kalkar
@@ -352,6 +354,63 @@ def main():
         a.click('#reqBar [data-restno]'); a.wait_for_timeout(300)
         rv = [e for e in server.t['dm_events'] if (e.get('payload') or {}).get('rest') == 'short'][-1]
         check('oyuncu dinlenmeyi atlayabilir', (rv.get('result') or {}).get('declined') is True)
+        # Zaman ve hava
+        ev(g, "document.querySelector('#dmWorld').open=true")
+        tap(g, '[data-world="wx"]'); g.wait_for_timeout(200)
+        check('rastgele hava üretildi', '·' in g.inner_text('#dmWorld') and 'Hava belirlenmedi' not in g.inner_text('#dmWorld'))
+        tap(g, '[data-world="day|1"]'); tap(g, '[data-world="tod|4"]'); tap(g, '[data-world=open]'); a.wait_for_timeout(1800)
+        day0 = next(r['state']['world']['day'] for r in server.t['combat_public'] if r['dm'] == 'id_dm')
+        check('oyuncu zamanı ve havayı görüyor', f'Gün {day0} · Akşam' in a.inner_text('#hstats'), a.inner_text('#hstats').replace(chr(10), ' | '))
+        tap(g, '[data-dmrest=long]'); g.click('#modalIn [data-m=restsend]'); a.wait_for_timeout(1800)
+        check('uzun dinlenme bir gün ilerletti', f'Gün {day0 + 1} · Sabah' in a.inner_text('#hstats'), a.inner_text('#hstats').replace(chr(10), ' | '))
+        if a.locator('#reqBar [data-restno]').count(): a.click('#reqBar [data-restno]'); a.wait_for_timeout(300)
+        # Dükkân: rastgele, fiyatlar sabit
+        ev(g, "document.querySelector('#dmShop').open=true")
+        prices = {}
+        same = True
+        for _ in range(5):
+            tap(g, '[data-shop="gen|simyaci"]'); g.wait_for_timeout(150)
+            st_ = next(r['state'] for r in server.t['dm_combat'] if r['dm'] == 'id_dm') if any(r['dm'] == 'id_dm' for r in server.t['dm_combat']) else {}
+            g.wait_for_timeout(400)
+            st_ = next(r['state'] for r in server.t['dm_combat'] if r['dm'] == 'id_dm')
+            for it in st_['shop']['items']:
+                if it['n'] in prices and prices[it['n']] != it['p']: same = False
+                prices[it['n']] = it['p']
+        check('dükkân üretildi (6+ eşya)', len(st_['shop']['items']) >= 6, st_['shop'])
+        check('fiyatlar her üretimde aynı', same and prices.get('Potion of Healing', 5000) == 5000, prices)
+        check('farklı üretimlerde farklı eşyalar', len(prices) > len(st_['shop']['items']))
+        tap(g, '[data-shop=open]'); a.wait_for_timeout(300)
+        ev(a, "(()=>{__t.cur.coins={pp:0,gp:500,ep:0,sp:0,cp:0};return 1})()")
+        a.click('nav button[data-v=gear]'); a.click('nav button[data-v=party]'); a.wait_for_timeout(1800)
+        check('oyuncu dükkânı görüyor', a.locator('#pShop [data-buy]').count() >= 6, a.inner_text('#pShop')[:200] if a.locator('#pShop').count() else '')
+        item = a.locator('#pShop [data-buy]').first.get_attribute('data-buy')
+        q0 = next(x['q'] for x in next(r['state'] for r in server.t['dm_combat'] if r['dm'] == 'id_dm')['shop']['items'] if x['n'] == item)
+        pr = prices[item]
+        inv0 = len(ev(a, '__t.cur.inv'))
+        a.locator('#pShop [data-buy]').first.click(); a.wait_for_timeout(300)
+        check('satın alma: para düştü', ev(a, "(()=>{const o=__t.cur.coins;return o.pp*1000+o.gp*100+o.ep*50+o.sp*10+o.cp})()") == 50000 - pr)
+        check('satın alma: eşya envanterde', any(i['name'] == item or i['name'] == item.split(' (')[0] for i in ev(a, '__t.cur.inv')), item)
+        g.wait_for_timeout(2500)
+        q1 = next(x['q'] for x in next(r['state'] for r in server.t['dm_combat'] if r['dm'] == 'id_dm')['shop']['items'] if x['n'] == item)
+        check('DM stoktan düştü', q1 == q0 - 1, (q0, q1))
+        check('satın alma günlükte', any(r['kind'] == 'shop' and 'satın aldı' in r['body'] for r in server.t['party_log']))
+        tap(g, '[data-shop=close]'); a.wait_for_timeout(1800)
+        check('dükkân kapanınca oyuncuda kayboldu', a.locator('#pShop [data-buy]').count() == 0)
+        # Sıramı bitirdim
+        g.click('[data-dmtab=dm]') if g.locator('#dmPanel').count() == 0 else None
+        g.click('[data-dm=start]'); g.wait_for_timeout(1500)
+        got = False
+        for _ in range(8):
+            if a.locator('#hstats [data-a=turnend]').count(): got = True; break
+            g.click('[data-dm=next]'); a.wait_for_timeout(1500)
+        check('oyuncuda “Sıramı bitir” çıktı', got)
+        cps = lambda: next(r['state'] for r in server.t['combat_public'] if r['dm'] == 'id_dm')
+        cur0 = (cps()['round'], next(o['id'] for o in cps()['order'] if o.get('cur')))
+        a.click('#hstats [data-a=turnend]'); g.wait_for_timeout(2500)
+        cur1 = (cps()['round'], next((o['id'] for o in cps()['order'] if o.get('cur')), None))
+        check('sıra DM’de kendiliğinden geçti', got and cur1 != cur0, (cur0, cur1, [ (r['kind'], r['body']) for r in server.t['party_log'] if r['kind']=='turnend'], [ (r['dm'], r['state'].get('round'), [o['id'] for o in r['state']['order'] if o.get('cur')]) for r in server.t['combat_public']]))
+        check('günlükte “sırasını bitirdi” görünmüyor', 'sırasını bitirdi' not in a.inner_text('#v-party'))
+        g.click('[data-dm=end]'); g.click('[data-m=cend][data-k=clear]'); g.wait_for_timeout(1200)
         # 10b-5. Hazırlık, DM notları, mesajlar, günlük (11d/11e)
         check('hazırlık kartı DM panelinde', 'Hazırlık' in g.inner_text('#dmPanel'))
         tap(g, '[data-dp=encnew]'); g.fill('#enName', 'Mağara girişi')
@@ -923,6 +982,9 @@ def main():
         tap(a, f'#modalIn [data-m=histgo][data-id="{did}"]'); a.wait_for_timeout(300)
         check('silinen karakter geri geldi', ev(a, "__t.chars.length") == nch + 1 and ev(a, "__t.cur.name") == 'Silinecek' and ev(a, "__t.cur.id") != did)
         ev(a, "__t.setHistGap(20*60e3)")
+        a.wait_for_timeout(3500)
+        hr = [r for r in server.t['characters'] if r['id'] == '_hist']
+        check('geçmiş hesaba da yazıldı', bool(hr) and cidh in (hr[0].get('data') or {}).get('items', {}), [r['id'] for r in server.t['characters']][:8])
 
         # 28. Bildirimler (Web Push): arayüz + service worker işleyicileri
         a.click('#saveSt'); a.wait_for_timeout(100)
@@ -1002,6 +1064,31 @@ def main():
         a.click('#modalIn [data-m=close]'); ev(a, "(()=>{__t.cur.prep.wizard=[];return 1})()")
         tap(a, '#v-spells [data-spsets=wizard]'); a.click('#modalIn [data-m=spsetgo]'); a.wait_for_timeout(100)
         check('liste tek dokunuşla hazırlandı', sorted(ev(a, "__t.cur.prep.wizard")) == sorted(prep1))
+
+        # 33. Arcane Recovery (kısa dinlenme)
+        ev(a, "(()=>{const c=__t.cur;c.slots[0]=2;c.res.ar=0;return 1})()")
+        a.click('nav button[data-v=gear]'); a.click('nav button[data-v=sheet]')
+        tap(a, '[data-a=short]'); a.wait_for_timeout(100)
+        check('kısa dinlenmede Arcane Recovery', 'Arcane Recovery' in a.inner_text('#modalIn'))
+        a.click('#modalIn [data-m=srpk][data-k="1|1"]'); a.click('#modalIn [data-m=srpk][data-k="1|1"]'); a.click('#modalIn [data-m=srrec]'); a.wait_for_timeout(100)
+        check('slotlar geri geldi, günde bir', ev(a, "__t.cur.slots[0]") == 0 and ev(a, "__t.cur.res.ar") == 1 and a.locator('#modalIn [data-m=srrec]').count() == 0)
+        a.click('#modalIn [data-m=srdone]')
+
+        # 34. Wild Shape
+        a.click('#newChar'); a.fill('#cName', 'Druid Test'); a.select_option('.crow[data-ci="0"] .cC', 'druid'); a.select_option('.crow[data-ci="0"] .cL', '4'); a.click('[data-m=savechar]'); a.wait_for_timeout(200)
+        a.click('nav button[data-v=sheet]'); a.wait_for_timeout(100)
+        check('Wild Shape kartı', 'Wild Shape' in a.inner_text('#v-sheet') and '1/2' in a.inner_text('#v-sheet'))
+        tap(a, '[data-a=wsgo]'); a.wait_for_timeout(800)
+        lst = a.inner_text('#wsList')
+        check('form listesi kurala göre (CR ≤ 1/2, uçan yok)', 'Wolf' in lst and 'Brown Bear' not in lst and 'Giant Eagle' not in lst)
+        a.click('#modalIn [data-m=wspick][data-k=Wolf]'); a.wait_for_timeout(200)
+        hp0 = ev(a, "__t.cur.hp")
+        check('Wolf formu (HP 11)', ev(a, "__t.cur.wsF.hp") == 11 and '🐾' in a.inner_text('#vitals'))
+        a.fill('#hpAmt', '5'); a.click('[data-a=dmg]'); a.wait_for_timeout(100)
+        check('hasar forma işledi', ev(a, "__t.cur.wsF.hp") == 6 and ev(a, "__t.cur.hp") == hp0)
+        a.fill('#hpAmt', '10'); a.click('[data-a=dmg]'); a.wait_for_timeout(100)
+        check('form düştü, artan hasar druide geçti', ev(a, "__t.cur.wsF||null") is None and ev(a, "__t.cur.hp") == hp0 - 4)
+        no_overflow(a, 'wild shape')
 
         check('konsol/sayfa hatası yok', not errors, '; '.join(errors[:5]))
         br.close()
