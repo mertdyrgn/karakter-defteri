@@ -61,6 +61,7 @@ Deno.serve(async (req) => {
       const p = row.payload || {}, dm = (await memberName(row.code, row.from_dm)) || 'DM';
       if (row.kind === 'roll') { t = dm + ' zar istiyor'; b = String(p.label || 'Zar') + (+p.adv === 1 ? ' · avantaj' : +p.adv === -1 ? ' · dezavantaj' : ''); tag = 'roll'; }
       else if (row.kind === 'loot' && p.ms_undo) return json({ skip: 'geri alma' });
+      else if (row.kind === 'loot' && p.rest) { t = dm + ': ' + (p.rest === 'long' ? 'uzun' : 'kısa') + ' dinlenme'; b = 'Dinlenmek için uygulamayı aç'; tag = 'rest'; }
       else if (row.kind === 'loot' && p.ms) { t = dm + ': milestone!'; b = 'Seviye atlama zamanı — uygulamayı aç'; tag = 'ms'; }
       else if (row.kind === 'loot') { t = dm + ' ödül gönderdi'; b = lootText(p) + (p.note && p.note !== 'Inspiration' ? ' · ' + String(p.note) : ''); tag = 'loot-' + id; }
       else return json({ skip: 'tür' });
