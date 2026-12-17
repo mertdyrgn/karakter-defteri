@@ -34,7 +34,6 @@ function lootText(p: Record<string, any>) {
   if (p.insp) a.push('★ Inspiration');
   const c = p.coins || {};
   COIN.forEach((k) => { if (+c[k]) a.push(+c[k] + ' ' + k); });
-  if (+p.xp) a.push(p.xp + ' XP');
   (Array.isArray(p.items) ? p.items : []).forEach((x: any) => a.push(String(x.n || x.mi || 'eşya') + (+x.q > 1 ? ' ×' + x.q : '')));
   return a.join(', ') || 'ödül';
 }
@@ -61,6 +60,8 @@ Deno.serve(async (req) => {
     if (table === 'dm_events') {
       const p = row.payload || {}, dm = (await memberName(row.code, row.from_dm)) || 'DM';
       if (row.kind === 'roll') { t = dm + ' zar istiyor'; b = String(p.label || 'Zar') + (+p.adv === 1 ? ' · avantaj' : +p.adv === -1 ? ' · dezavantaj' : ''); tag = 'roll'; }
+      else if (row.kind === 'loot' && p.ms_undo) return json({ skip: 'geri alma' });
+      else if (row.kind === 'loot' && p.ms) { t = dm + ': milestone!'; b = 'Seviye atlama zamanı — uygulamayı aç'; tag = 'ms'; }
       else if (row.kind === 'loot') { t = dm + ' ödül gönderdi'; b = lootText(p) + (p.note && p.note !== 'Inspiration' ? ' · ' + String(p.note) : ''); tag = 'loot-' + id; }
       else return json({ skip: 'tür' });
     } else {
