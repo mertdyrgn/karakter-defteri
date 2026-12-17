@@ -29,3 +29,26 @@ self.addEventListener('fetch', e => {
     })));
   }
 });
+
+// Bildirimler (Web Push): sunucu { t: başlık, b: metin, tag, u: açılacak adres } gönderir.
+self.addEventListener('push', e => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (_) { d = { b: e.data ? e.data.text() : '' }; }
+  const title = String(d.t || 'Karakter Defteri').slice(0, 80);
+  e.waitUntil(self.registration.showNotification(title, {
+    body: String(d.b || '').slice(0, 200),
+    tag: d.tag || undefined,
+    renotify: !!d.tag,
+    icon: './icons/icon-192.png',
+    badge: './icons/favicon-32.png',
+    data: { u: d.u || './' },
+  }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const url = new URL((e.notification.data && e.notification.data.u) || './', self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(ls => {
+    for (const c of ls) if (c.url.startsWith(self.registration.scope) && 'focus' in c) { c.postMessage({ kd: 'open', u: url }); return c.focus(); }
+    return self.clients.openWindow(url);
+  }));
+});

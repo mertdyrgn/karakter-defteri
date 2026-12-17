@@ -360,7 +360,7 @@ function status(){const el=$('#saveSt');if(!el)return;const dev=st.ls||st.idb,wh
 function dirty(){save(cur);renderHead()}
 function saveModal(){const dev=st.ls||st.idb;openM('<h2>Kayıt</h2><p>Karakterlerin her değişiklikte otomatik kaydedilir; siteyi her açtığında kaldığın yerden devam edersin.</p>'+
  '<div class="li"><span class="n">Bu cihaz <span class="mute">(tarayıcı hafızası)</span></span><b style="color:'+(dev?'var(--teal)':'var(--red)')+'">'+(dev?'Açık':'Kullanılamıyor')+'</b></div>'+
- accountRow()+installRow()+(window.claude?'<div class="li"><span class="n">Claude hesabın <span class="mute">(giriş yaptığın her cihazda aynı karakterler)</span></span><b style="color:'+(st.cloud?'var(--teal)':'var(--mute)')+'">'+(st.cloud?'Açık':db?'Bağlanıyor…':'Kapalı')+'</b></div>':'')+
+ accountRow()+pushRow()+installRow()+(window.claude?'<div class="li"><span class="n">Claude hesabın <span class="mute">(giriş yaptığın her cihazda aynı karakterler)</span></span><b style="color:'+(st.cloud?'var(--teal)':'var(--mute)')+'">'+(st.cloud?'Açık':db?'Bağlanıyor…':'Kapalı')+'</b></div>':'')+
  '<p class="mute">'+chars.length+' karakter · '+lib.length+' kitaplık öğesi'+(lastSave?' · son kayıt '+new Date(lastSave).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}):'')+'</p>'+
  '<h3>Yedek dosyası</h3><p class="mute">Tarayıcı verisi silinirse diye ara sıra bir dosya yedeği al. Dosyayı yüklediğinde karakterler mevcutlarla birleştirilir; aynı karakterin yenisi kalır.</p><div class="row"><button class="btn p" data-m="dl">Dosyaya kaydet (.json)</button><label class="btn" style="display:inline-flex;align-items:center;cursor:pointer">Dosyadan yükle<input type="file" id="upFile" accept=".json,application/json,text/plain" style="display:none"></label></div><div id="dlFallback"></div><h3>Geçmiş sürümler</h3><p class="mute">Bu cihaz her karakterin son '+HIST_MAX+' halini saklar (silinenler dahil). Yanlışlıkla bir şeyi bozduysan eski hale dönebilirsin.</p><button class="btn b" data-m="hist">Geçmişi aç</button><button class="btn" data-m="close" style="margin-top:12px">Kapat</button>');
  $('#upFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());const data=j.chars?j:{chars:[j]};const before=chars.length;mergeIn(data);chars.forEach(x=>save(x));save(null);closeM();renderAll();show('Yedek yüklendi','✓',(chars.length-before)+' yeni karakter · toplam '+chars.length)}catch(err){show('Dosya okunamadı','!','Bu sitenin yedek dosyası olmalı')}}}
@@ -1621,7 +1621,7 @@ document.addEventListener('change',e=>{const c=cur,t=e.target;
  if(t.id==='mAc'){c.misc.ac=+t.value||0;dirty()}if(t.id==='mIn'){c.misc.init=+t.value||0;dirty()}if(t.id==='mSp'){c.misc.speed=+t.value||0;dirty()}});
 const toggleUse=(used,i)=>i<used?i:i+1;
 
-const SAFE_K=['psum','lcat','unid','r20','rd','mon','spinfo','refadd','dres','cp','tool','craft','bagtake','ho','rsvp','dp','msg','lreq','req','loot','dmloot','dmall','dmpc','dmpcond','dmroll','dmrm','dmtab','dm','dmmode','dmhp','dmdel','dmcond','dmcondx','dminit','ref','lib','libdel','ncat','nfil','ndone','nedit','ndel','pview','kick','mir','mit'],SAFE_A=['unidnew','refconds','pasteparse','pasteadd','dresed','print','cpnew','toolnew','craftnew','bagcoin','bagput','honew','schedset','schedics','cmopen','cmclose','cmturn','bfnew','bftick','install','plogclr','pwch','rcnew','ptitle','dmquit','gocombat','dmclaim','newc','fbin','fbout','savem','pcreate','pjoin','pleave','pcopy','pinit','nadd','libimp','libexp'],SAFE_M=['hist','histgo','unsave','unidgo','cpsave','cpdel','tladd','cradd','bagput','bcput','bctake','bcshare','hosave','hodel','schsave','bfadd','castdo','srdone','plogclr','msgsend','encrow','encsave','nbsave','aufg','fgdo','pwdo','rccopy','ptsave','dmquit','lootrow','lootsend','rqsecret','rqask','pcond','pexh','leavedm','npcadd','dcadd','diset','dire','cend','close','auin','auup','dl','fbcopy','nesave','ndel','die','expr','stats','savechar','std','kickdo'];
+const SAFE_K=['psum','lcat','unid','r20','rd','mon','spinfo','refadd','dres','cp','tool','craft','bagtake','ho','rsvp','dp','msg','lreq','req','loot','dmloot','dmall','dmpc','dmpcond','dmroll','dmrm','dmtab','dm','dmmode','dmhp','dmdel','dmcond','dmcondx','dminit','ref','lib','libdel','ncat','nfil','ndone','nedit','ndel','pview','kick','mir','mit'],SAFE_A=['push','unidnew','refconds','pasteparse','pasteadd','dresed','print','cpnew','toolnew','craftnew','bagcoin','bagput','honew','schedset','schedics','cmopen','cmclose','cmturn','bfnew','bftick','install','plogclr','pwch','rcnew','ptitle','dmquit','gocombat','dmclaim','newc','fbin','fbout','savem','pcreate','pjoin','pleave','pcopy','pinit','nadd','libimp','libexp'],SAFE_M=['hist','histgo','unsave','unidgo','cpsave','cpdel','tladd','cradd','bagput','bcput','bctake','bcshare','hosave','hodel','schsave','bfadd','castdo','srdone','plogclr','msgsend','encrow','encsave','nbsave','aufg','fgdo','pwdo','rccopy','ptsave','dmquit','lootrow','lootsend','rqsecret','rqask','pcond','pexh','leavedm','npcadd','dcadd','diset','dire','cend','close','auin','auup','dl','fbcopy','nesave','ndel','die','expr','stats','savechar','std','kickdo'];
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const c=cur,d=t.dataset;
  if(!cur&&!(SAFE_K.some(k=>d[k]!=null)||SAFE_A.includes(d.a)||SAFE_M.includes(d.m)))return;
  if(d.rollAb){d20(ABT[d.rollAb]+' kontrolü',mod(c,d.rollAb)+(jack(c)?Math.floor(pb(c)/2):0),'check',d.rollAb);return}
@@ -1729,7 +1729,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(a==='fbin'){fbSignIn();return}
  if(a==='fbout'){closeM();fbSignOut();return}
  if(a==='pwch'){pwModal();return}
- if(a==='install'){installDo();return}
+ if(a==='push'){pushToggle();return}if(a==='install'){installDo();return}
  if(a==='rcnew'){rcCreate();return}
  if(a==='pcreate'){if(!sbMode()){partyJoin(newCode(),true);return}pTitleWant=(($('#pTitle')||{}).value||'').trim().slice(0,40);const wantDM=!!($('#pDM')&&$('#pDM').checked);(async()=>{let code=null;for(let i=0;i<5&&!code;i++){const c2=newCode();if(!wantDM){code=c2;break}const{error}=await sb.from('parties').insert({code:c2,dm:uid});if(!error)code=c2}if(!code){show('Parti kurulamadı','!','Tekrar dene');return}partyJoin(code,true,wantDM?'gm':'player')})();return}
  if(a==='ptitle'){titleModal();return}
@@ -1882,7 +1882,7 @@ function sbAdapter(){const P=p=>p.split('/');return{
   throw new TypeError('bilinmeyen koleksiyon '+path)}}}
 async function fbInit(){if(window.claude)return;try{await loadScript(SB_JS);sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
  let started=null;sb.auth.onAuthStateChange((ev,session)=>{const u=session&&session.user;fbUser=u?{id:u.id,email:u.email,displayName:userLabel(u.email)}:null;fbState=u?'in':'out';
-  if(u&&started!==u.id){started=u.id;setTimeout(()=>cloudStart(sbAdapter(),u.id,true),0);setTimeout(rcCheck,4000)}else if(!u&&started){started=null;cloudStop()}status();if(isView('party'))renderParty()});
+  if(u&&started!==u.id){started=u.id;setTimeout(()=>cloudStart(sbAdapter(),u.id,true),0);setTimeout(rcCheck,4000);setTimeout(pushResync,6000)}else if(!u&&started){started=null;cloudStop()}status();if(isView('party'))renderParty()});
  const{data}=await sb.auth.getSession();if(!data||!data.session){fbState='out';status();if(isView('party'))renderParty()}}
  catch(e){fbState='fail';status();if(isView('party'))renderParty()}}
 const USER_DOMAIN='@oyuncu.karakterdefteri.app';
@@ -2080,6 +2080,30 @@ const isIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platfo
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;status()});
 window.addEventListener('appinstalled',()=>{instEv=null;show('Uygulama yüklendi','✓','Ana ekrandan açabilirsin');status()});
 if('serviceWorker'in navigator&&location.protocol==='https:')window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+if('serviceWorker'in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.kd==='open'){try{go('party')}catch(x){}}});
+if(location.hash==='#party')setTimeout(()=>{try{go('party');history.replaceState(null,'',location.pathname+location.search)}catch(x){}},400);
+/* --- Bildirimler (Web Push): DM zar isteyince, ödül gönderince ya da mesaj gelince; uygulama kapalıyken de --- */
+const pushOK=()=>'serviceWorker'in navigator&&'PushManager'in window&&'Notification'in window&&location.protocol==='https:';
+const PUSH_LS='kd_push';let pushBusy=false;
+const ub64=s=>{s=String(s).replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const r=atob(s),o=new Uint8Array(r.length);for(let i=0;i<r.length;i++)o[i]=r.charCodeAt(i);return o};
+function pushOnLS(){try{return localStorage.getItem(PUSH_LS)==='1'}catch(e){return false}}
+function pushRow(){if(window.claude)return'';const on=pushOnLS()&&pushOK()&&Notification.permission==='granted';
+ return'<div class="li"><span class="n">Bildirimler <span class="mute">(DM zar isteyince, ödül gönderince ya da mesaj gelince; uygulama kapalıyken de)</span></span><button class="btn sm'+(on?' p':' b')+'" data-a="push">'+(on?'Açık':'Aç')+'</button></div>'}
+async function pushSubscribe(quiet){const reg=await navigator.serviceWorker.ready;const r=await fetch(SB_URL+'/functions/v1/push');if(!r.ok)throw new Error('anahtar');const{pub}=await r.json();const key=ub64(pub);
+ let sub=await reg.pushManager.getSubscription();if(sub){const k=sub.options&&sub.options.applicationServerKey?new Uint8Array(sub.options.applicationServerKey):null;if(!k||k.length!==key.length||k.some((v,i)=>v!==key[i])){try{await sub.unsubscribe()}catch(e){}sub=null}}
+ if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
+ const{data,error}=await sb.rpc('push_register',{p_sub:sub.toJSON()});if(error||data!==true)throw new Error('kayıt');try{localStorage.setItem(PUSH_LS,'1')}catch(e){}return true}
+async function pushToggle(){if(pushBusy)return;
+ if(!pushOK()){openM('<h2>Bildirimler</h2>'+(isIOS()&&!isStandalone()?'<p>iPhone’da bildirim için önce siteyi <b>Ana Ekrana Ekle</b> ve uygulamayı oradan aç (iOS 16.4 ya da sonrası). Sonra buradan aç.</p><div class="row"><button class="btn p" data-a="install">Nasıl eklenir?</button><button class="btn" data-m="close">Kapat</button></div>':'<p>Bu tarayıcı bildirimleri desteklemiyor. Android’de Chrome, iPhone’da ana ekrana eklenmiş uygulama, bilgisayarda Chrome / Edge / Firefox kullan.</p><button class="btn" data-m="close">Kapat</button>'));return}
+ if(!sb||!fbUser){show('Önce giriş yap','!','Bildirimler hesabına bağlanır');return}
+ pushBusy=true;try{
+  if(pushOnLS()&&Notification.permission==='granted'){const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();if(sub){try{await sb.from('push_subs').delete().eq('endpoint',sub.endpoint)}catch(e){}try{await sub.unsubscribe()}catch(e){}}try{localStorage.removeItem(PUSH_LS)}catch(e){}show('Bildirimler kapandı','✓','');return}
+  const p=await Notification.requestPermission();if(p!=='granted'){show('İzin verilmedi','!',p==='denied'?'Tarayıcı ayarlarından bu siteye bildirim izni ver':'Tekrar dene');return}
+  await pushSubscribe();show('Bildirimler açık','✓','Uygulama kapalıyken de haber verilir')}
+ catch(e){show('Bildirim açılamadı','!','Birazdan tekrar dene')}
+ finally{pushBusy=false;if($('#modal').classList.contains('on')&&$('#modalIn [data-a=push]'))saveModal()}}
+// Giriş yapınca (ya da hesap değişince) bu cihazın aboneliğini yeniden bağla
+function pushResync(){if(!pushOnLS()||!pushOK()||Notification.permission!=='granted'||!sb||!fbUser)return;pushSubscribe(true).catch(()=>{})}
 function installRow(){if(window.claude||isStandalone())return'';return'<div class="li"><span class="n">Telefona uygulama olarak yükle <span class="mute">(ana ekran simgesi, tam ekran, internetsiz açılır)</span></span><button class="btn sm b" data-a="install">Yükle</button></div>'}
 async function installDo(){if(instEv){instEv.prompt();try{await instEv.userChoice}catch(e){}instEv=null;status();return}
  const ios=isIOS(),and=/android/i.test(navigator.userAgent);

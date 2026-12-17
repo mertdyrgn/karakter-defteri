@@ -863,6 +863,16 @@ def main():
         check('silinen karakter geri geldi', ev(a, "__t.chars.length") == nch + 1 and ev(a, "__t.cur.name") == 'Silinecek' and ev(a, "__t.cur.id") != did)
         ev(a, "__t.setHistGap(20*60e3)")
 
+        # 28. Bildirimler (Web Push): arayüz + service worker işleyicileri
+        a.click('#saveSt'); a.wait_for_timeout(100)
+        check('Kayıt penceresinde Bildirimler satırı', 'Bildirimler' in a.inner_text('#modalIn'))
+        a.click('#modalIn [data-a=push]'); a.wait_for_timeout(200)
+        check('desteklenmeyen ortamda açıklama', 'desteklemiyor' in a.inner_text('#modalIn') or 'Ana Ekrana Ekle' in a.inner_text('#modalIn'))
+        a.click('#modalIn [data-m=close]')
+        import subprocess
+        swr = subprocess.run(['node', os.path.join(ROOT, 'tests', 'sw_push_test.js')], capture_output=True, text=True)
+        check('service worker: bildirim gösterir ve uygulamayı öne getirir', swr.stdout.strip() == '{"ok1":true,"ok2":true,"ok3":true}', swr.stdout + swr.stderr)
+
         check('konsol/sayfa hatası yok', not errors, '; '.join(errors[:5]))
         br.close()
 
