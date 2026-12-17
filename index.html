@@ -2084,10 +2084,12 @@ if('serviceWorker'in navigator)navigator.serviceWorker.addEventListener('message
 if(location.hash==='#party')setTimeout(()=>{try{go('party');history.replaceState(null,'',location.pathname+location.search)}catch(x){}},400);
 /* --- Bildirimler (Web Push): DM zar isteyince, ödül gönderince ya da mesaj gelince; uygulama kapalıyken de --- */
 const pushOK=()=>'serviceWorker'in navigator&&'PushManager'in window&&'Notification'in window&&location.protocol==='https:';
-const PUSH_LS='kd_push';let pushBusy=false;
+const PUSH_LS='kd_push';let pushBusy=false,pushReady=false;
+// Sunucu hazır mı? (bildirim fonksiyonu anahtar döndürmüyorsa satır gizli kalır)
+if(pushOK()&&!window.claude)setTimeout(()=>{fetch(SB_URL+'/functions/v1/push').then(r=>r.ok?r.json():null).then(j=>{pushReady=!!(j&&j.pub)}).catch(()=>{})},3000);
 const ub64=s=>{s=String(s).replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const r=atob(s),o=new Uint8Array(r.length);for(let i=0;i<r.length;i++)o[i]=r.charCodeAt(i);return o};
 function pushOnLS(){try{return localStorage.getItem(PUSH_LS)==='1'}catch(e){return false}}
-function pushRow(){if(window.claude)return'';const on=pushOnLS()&&pushOK()&&Notification.permission==='granted';
+function pushRow(){if(window.claude||(pushOK()&&!pushReady))return'';const on=pushOnLS()&&pushOK()&&Notification.permission==='granted';
  return'<div class="li"><span class="n">Bildirimler <span class="mute">(DM zar isteyince, ödül gönderince ya da mesaj gelince; uygulama kapalıyken de)</span></span><button class="btn sm'+(on?' p':' b')+'" data-a="push">'+(on?'Açık':'Aç')+'</button></div>'}
 async function pushSubscribe(quiet){const reg=await navigator.serviceWorker.ready;const r=await fetch(SB_URL+'/functions/v1/push');if(!r.ok)throw new Error('anahtar');const{pub}=await r.json();const key=ub64(pub);
  let sub=await reg.pushManager.getSubscription();if(sub){const k=sub.options&&sub.options.applicationServerKey?new Uint8Array(sub.options.applicationServerKey):null;if(!k||k.length!==key.length||k.some((v,i)=>v!==key[i])){try{await sub.unsubscribe()}catch(e){}sub=null}}
