@@ -1038,6 +1038,22 @@ def main():
         tap(a, f'#v-gear [data-ammo="{bow}"]'); a.wait_for_timeout(150)
         check('ok bitince uyarı', 'Mühimmat bitti' in a.inner_text('body') and arrows() == 0)
         no_overflow(a, 'mühimmat')
+        # Arbalet: mühimmat yok → etiketten ekle, Mühimmat düğmesi, aynı türün üstüne eklenir
+        tap(a, '[data-add=weapon]'); a.select_option('#mSel', 'Light Crossbow'); a.click('#modalIn [data-m=add]'); a.wait_for_timeout(100)
+        xb = ev(a, "__t.cur.inv.filter(i=>i.name==='Light Crossbow').pop().id")
+        check('arbalette mühimmat yok etiketi', 'mühimmat yok' in a.inner_text('#v-gear'))
+        tap(a, '#v-gear button[data-add=ammo][data-pre="Crossbow Bolts"]'); a.wait_for_timeout(100)
+        check('etiketten doğru mühimmat seçili', ev(a, "document.querySelector('#mSel').value") == 'Crossbow Bolts' and ev(a, "document.querySelector('#mQty').value") == '20')
+        a.click('#modalIn [data-m=add]'); a.wait_for_timeout(100)
+        bolts = lambda: ev(a, "__t.cur.inv.filter(i=>i.name==='Crossbow Bolts').reduce((s,i)=>s+i.qty,0)")
+        check('cıvata eklendi', bolts() == 20 and 'Crossbow Bolts: 20' in a.inner_text('#v-gear'))
+        tap(a, '#v-gear .card [data-add=ammo]'); a.select_option('#mSel', 'Crossbow Bolts'); a.fill('#mQty', '5'); a.click('#modalIn [data-m=add]'); a.wait_for_timeout(100)
+        check('aynı mühimmat üstüne eklenir', bolts() == 25 and ev(a, "__t.cur.inv.filter(i=>i.name==='Crossbow Bolts').length") == 1)
+        tap(a, f'#v-gear [data-ammo="{xb}"]'); a.wait_for_timeout(80)
+        check('arbalet cıvata harcar', bolts() == 24)
+        opts = ev(a, "(()=>{document.querySelector('[data-add=ammo]').click();const o=[...document.querySelectorAll('#mSel option')].map(x=>x.value);document.querySelector('#modalIn [data-m=close]').click();return o})()")
+        check('mühimmat çeşitleri listede', all(n in opts for n in ['Arrows', 'Crossbow Bolts', 'Sling Bullets', 'Blowgun Needles', 'Bullets (Renaissance)', 'Bullets (Modern)']))
+        no_overflow(a, 'mühimmat ekle')
 
         # 32. Eksik seçimler, kimlik, hazır büyü listeleri
         wid = ev(a, "__t.chars.find(c=>c.classes.some(x=>x.c==='wizard')).id")
