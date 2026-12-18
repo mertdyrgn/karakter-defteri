@@ -206,6 +206,37 @@ const RACES={
  tiefling:{n:'Tiefling',asi:{cha:2,int:1},sp:30,t:'Darkvision · ateş direnci · Infernal Legacy büyüleri.'},
  custom:{n:'Özel / Diğer',asi:{},sp:30,t:'Irk bonuslarını Ek ASI alanından gir.'}
 };
+// Irk özellikleri (PHB 2014): [ad, açıklama]. "(otomatik)" yazanlar zara, HP'ye, skill'e ya da dirence kendiliğinden işler (traitFx, raceSk, onDamage, dmgRoll).
+const RT_DV=['Darkvision','60 ft içinde karanlıkta loş ışıktaymış gibi görürsün (renkleri ayırt edemezsin).'];
+const RT_FEY=['Fey Ancestry','Charm’a karşı save’lerde avantaj; büyüyle uyutulamazsın (otomatik).'];
+const RT_TR=['Trance','Uyumazsın; 4 saat meditasyon uzun dinlenmenin uyku kısmını karşılar.'];
+const RT_KEEN=['Keen Senses','Perception yeterliliği (otomatik).'];
+const RT_EWT=['Elf Weapon Training','Longsword, shortsword, shortbow ve longbow yeterliliği.'];
+const RT_DWF=[RT_DV,['Dwarven Resilience','Zehre karşı save’lerde avantaj ve poison direnci (otomatik).'],['Dwarven Combat Training','Battleaxe, handaxe, light hammer ve warhammer yeterliliği.'],['Tool Proficiency','Smith’s, brewer’s ya da mason’s tools’tan biri.'],['Stonecunning','Taş işçiliğiyle ilgili History check’lerinde yeterlilik bonusunun iki katı.']];
+const RT_HAL=[['Lucky','Saldırı, yetenek kontrolü ya da save’de d20 doğal 1 gelirse zar yeniden atılır (otomatik).'],['Brave','Korkuya (Frightened) karşı save’lerde avantaj (otomatik).'],['Halfling Nimbleness','Senden büyük boydaki canlıların alanından geçebilirsin.']];
+const RT_GN=[RT_DV,['Gnome Cunning','Büyüye karşı INT, WIS ve CHA save’lerinde avantaj (otomatik; DM zarı “büyü” için isteyince).']];
+const RTRAITS={
+ human:[['Ek dil','Bir dil daha.']],
+ 'variant-human':[['Skill','Bir skill yeterliliği (Beceriler’den seç).'],['Feat','1. seviyede bir feat.'],['Ek dil','Bir dil daha.']],
+ 'hill-dwarf':RT_DWF.concat([['Dwarven Toughness','Her seviyede +1 maks HP (otomatik).']]),
+ 'mountain-dwarf':RT_DWF.concat([['Dwarven Armor Training','Hafif ve orta zırh yeterliliği.']]),
+ 'high-elf':[RT_DV,RT_KEEN,RT_FEY,RT_TR,RT_EWT,['Cantrip','Wizard listesinden bir cantrip (INT).'],['Ek dil','Bir dil daha.']],
+ 'wood-elf':[RT_DV,RT_KEEN,RT_FEY,RT_TR,RT_EWT,['Fleet of Foot','Yürüme hızın 35 ft (otomatik).'],['Mask of the Wild','Yağmur, kar, sis gibi doğal örtüdeyken bile saklanmayı deneyebilirsin.']],
+ drow:[['Superior Darkvision','120 ft karanlıkta görüş.'],RT_KEEN,RT_FEY,RT_TR,['Sunlight Sensitivity','Doğrudan güneş ışığında saldırı ve görmeye dayalı Perception check’lerinde dezavantaj (otomatik; DM zarı “güneş ışığı” için isteyince).'],['Drow Magic','Dancing Lights cantrip’i; 3. seviyede Faerie Fire, 5. seviyede Darkness (her biri uzun dinlenmede 1 kez, CHA).'],['Drow Weapon Training','Rapier, shortsword ve hand crossbow yeterliliği.']],
+ 'shadar-kai':[RT_DV,RT_KEEN,RT_FEY,RT_TR,['Necrotic Resistance','Necrotic hasara direnç (otomatik).'],['Blessing of the Raven Queen','Bonus action ile 30 ft ışınlan; uzun dinlenmede 1 kez. 3. seviyeden sonra ışınlanınca bir sonraki turunun başına kadar tüm hasara direnç.']],
+ halfling:RT_HAL.concat([['Naturally Stealthy','Senden en az bir boy büyük bir canlının arkasında bile saklanmayı deneyebilirsin.']]),
+ 'stout-halfling':RT_HAL.concat([['Stout Resilience','Zehre karşı save’lerde avantaj ve poison direnci (otomatik).']]),
+ dragonborn:[['Draconic Ancestry','Ejderha soyun nefesinin hasar türünü ve direncini belirler.'],['Breath Weapon','Action: soya göre 5×30 ft çizgi ya da 15 ft koni; DC 8 + CON + PB (DEX ya da CON save), başarılı olan yarı hasar alır. Kısa dinlenmede 1 kez (Sınıf Kaynakları’nda).'],['Damage Resistance','Soyunun hasar türüne direnç (Can & Durum › Etki ile direnç olarak ekle).']],
+ 'rock-gnome':RT_GN.concat([['Artificer’s Lore','Büyülü, alkimyasal ya da teknolojik eşyalarla ilgili History check’lerinde yeterlilik bonusunun iki katı.'],['Tinker','Tinker’s tools ile küçük saat işi aletler yapabilirsin.']]),
+ 'forest-gnome':RT_GN.concat([['Natural Illusionist','Minor Illusion cantrip’i (INT).'],['Speak with Small Beasts','Küçük hayvanlarla basit fikirler paylaşabilirsin.']]),
+ 'half-elf':[RT_DV,RT_FEY,['Skill Versatility','İki skill yeterliliği (Beceriler’den seç).'],['Ek dil','Bir dil daha.']],
+ 'half-orc':[RT_DV,['Menacing','Intimidation yeterliliği (otomatik).'],['Relentless Endurance','HP’n 0’a düşüp anında ölmediğinde 1 HP’de kalırsın; uzun dinlenmede 1 kez (otomatik).'],['Savage Attacks','Yakın dövüş silahıyla kritikte silah zarlarından birini bir kez daha atarsın (otomatik; hasar butonuna uzun bas).']],
+ tiefling:[RT_DV,['Hellish Resistance','Fire hasarına direnç (otomatik).'],['Infernal Legacy','Thaumaturgy cantrip’i; 3. seviyede Hellish Rebuke (2. seviye), 5. seviyede Darkness (her biri uzun dinlenmede 1 kez, CHA).']],
+ custom:[]};
+const R_FEY=['high-elf','wood-elf','drow','shadar-kai','half-elf'],R_HAL=['halfling','stout-halfling'],R_GN=['rock-gnome','forest-gnome'];
+const RACE_SK={'high-elf':['perception'],'wood-elf':['perception'],drow:['perception'],'shadar-kai':['perception'],'half-orc':['intimidation']};
+const raceSk=(c,k)=>(RACE_SK[c&&c.race]||[]).includes(k)?1:0;
+const skP=(c,k)=>Math.max(+(c.skills&&c.skills[k])||0,raceSk(c,k));
 const FULL=[null,[2],[3],[4,2],[4,3],[4,3,2],[4,3,3],[4,3,3,1],[4,3,3,2],[4,3,3,3,1],[4,3,3,3,2],[4,3,3,3,2,1],[4,3,3,3,2,1],[4,3,3,3,2,1,1],[4,3,3,3,2,1,1],[4,3,3,3,2,1,1,1],[4,3,3,3,2,1,1,1],[4,3,3,3,2,1,1,1,1],[4,3,3,3,3,1,1,1,1],[4,3,3,3,3,2,1,1,1],[4,3,3,3,3,2,2,1,1]];
 const ASI_TXT='Bir yeteneğe +2 ya da iki yeteneğe +1 (en fazla 20) veya bir feat. Ek ASI alanına gir.';
 const sp=s=>s.split('|');
@@ -410,9 +441,9 @@ const spellAtkBonus=c=>{let b=0;c.inv.forEach(i=>{if(bonusOn(i))b+=(+i.spB||0);i
 const attuneMax=c=>{const a=lvOf(c,'artificer');return a>=18?6:a>=14?5:a>=10?4:3};
 const infMax=c=>{const a=lvOf(c,'artificer');return(CL.artificer.infused[a-1]||0)+(subOf(c,'artificer')==='armorer'&&a>=9?2:0)};
 const jack=c=>lvOf(c,'bard')>=2;
-function skillVal(c,k,a){const p=c.skills[k]||0;let v=mod(c,a)+(p===2?2*pb(c):p===1?pb(c):0);if(!p&&jack(c))v+=Math.floor(pb(c)/2);if(!p&&subOf(c,'fighter')==='champion'&&lvOf(c,'fighter')>=7&&['str','dex','con'].includes(a))v+=Math.ceil(pb(c)/2);return v}
+function skillVal(c,k,a){const p=skP(c,k);let v=mod(c,a)+(p===2?2*pb(c):p===1?pb(c):0);if(!p&&jack(c))v+=Math.floor(pb(c)/2);if(!p&&subOf(c,'fighter')==='champion'&&lvOf(c,'fighter')>=7&&['str','dex','con'].includes(a))v+=Math.ceil(pb(c)/2);return v}
 const saveProf=c=>{const s=new Set(CL[c.classes[0].c].sv);if(lvOf(c,'monk')>=14)AB.forEach(a=>s.add(a));if(lvOf(c,'rogue')>=15)s.add('wis');return s};
-function saveVal(c,a){let v=mod(c,a)+(saveProf(c).has(a)?pb(c):0);if(lvOf(c,'artificer')>=20)v+=c.inv.filter(i=>i.att).length;return v+c.inv.filter(bonusOn).reduce((s,i)=>s+(+i.svB||0),0)}
+function saveVal(c,a){let v=mod(c,a)+(saveProf(c).has(a)?pb(c):0);if(lvOf(c,'paladin')>=6&&!(c.conds||[]).some(k=>['Incapacitated','Paralyzed','Petrified','Stunned','Unconscious'].includes(k)))v+=Math.max(1,mod(c,'cha'));if(lvOf(c,'artificer')>=20)v+=c.inv.filter(i=>i.att).length;return v+c.inv.filter(bonusOn).reduce((s,i)=>s+(+i.svB||0),0)}
 const initVal=c=>mod(c,'dex')+(+c.misc.init||0)+(jack(c)?Math.floor(pb(c)/2):0);
 function wpProf(c,w){if(w[1]==='firearm')return c.firearms;return c.classes.some((x,i)=>{const wp=CL[x.c].wp;return wp.includes(w[1])||wp.includes(w[0])})||(w[1]==='martial'&&(subOf(c,'artificer')==='battlesmith'||subOf(c,'bard')==='valor'))}
 const maDie=l=>l>=17?'1d10':l>=11?'1d8':l>=5?'1d6':'1d4';
@@ -776,6 +807,8 @@ function resources(c){const R=[],L2=k=>lvOf(c,k),M=a=>mod(c,a);
  if(L2('paladin')){const l=L2('paladin');R.push(['loh','Lay on Hands',5*l,'long','HP havuzu',true]);R.push(['dsense','Divine Sense',1+Math.max(0,M('cha')),'long','']);if(l>=3&&subOf(c,'paladin'))R.push(['pcd','Channel Divinity',1,'short','Sacred Weapon / Turn the Unholy']);if(l>=14)R.push(['ct','Cleansing Touch',Math.max(1,M('cha')),'long',''])}
  if(L2('sorcerer')>=2){const l=L2('sorcerer');R.push(['sp','Sorcery Points',l,'long','',l>9])}
  if(subOf(c,'warlock')==='fiend'&&L2('warlock')>=6)R.push(['dol','Dark One’s Own Luck',1,'short','+d10']);
+ if(c.race==='half-orc')R.push(['rel','Relentless Endurance',1,'long','0 HP yerine 1 HP (otomatik)']);
+ if(c.race==='dragonborn'){const l=tl(c);R.push(['bw','Breath Weapon ('+(l>=16?5:l>=11?4:l>=6?3:2)+'d6)',1,'short','DC '+(8+mod(c,'con')+pb(c))])}
  if(L2('wizard')){const l=L2('wizard');R.push(['ar','Arcane Recovery',1,'long','Toplam '+Math.ceil(l/2)+' seviye slot'])}
  if(L2('rogue')>=20)R.push(['sol','Stroke of Luck',1,'short','']);
  if(L2('artificer')>=7)R.push(['fog','Flash of Genius',Math.max(1,M('int')),'long','+'+M('int')+' reaksiyon']);
@@ -804,24 +837,53 @@ const COND_FX={
  Unconscious:{failSD:1,speed0:1,note:'Incapacitated ve prone; STR/DEX save’leri başarısız; sana saldırılar avantajlı, 5 ft içinden kritik.'}};
 const EXH=['','Yetenek check’lerinde dezavantaj','Hız yarıya iner','Saldırı ve save’lerde dezavantaj','Maks HP yarıya iner','Hız 0','Ölüm'];
 const exhLv=c=>Math.max(0,Math.min(6,Math.floor(+(c&&c.exh)||0)));
-function rollMods(c,kind,ab){let a=0,d=0,fail='';const why=[];if(!c)return{a,d,fail,why};
+// DM zarı "ne için" istedi: ırk/sınıf/etki avantajları ve bağışıklıklar buna göre otomatik
+const RWHY=[['','Genel'],['poison','Zehir'],['frightened','Korku (Frightened)'],['charmed','Charm'],['spell','Büyü'],['sleep','Uyku (büyülü)'],['paralyzed','Paralysis'],['disease','Hastalık'],['sun','Güneş ışığı']];
+function traitFx(c,kind,ab,x){const o={a:0,d:0,why:[],auto:''};if(!c||!kind)return o;x=x||{};const r=c.race||'',w=x.why||'',mg=!!x.magic||w==='spell',bn=new Set(buffs(c).map(b=>b.n)),L=k=>lvOf(c,k),cs=c.conds||[];
+ const A=n=>{o.a++;o.why.push('+'+n)},D=n=>{o.d++;o.why.push('−'+n)},IM=n=>{if(!o.auto)o.auto=n};const ber=bn.has('Rage')&&subOf(c,'barbarian')==='berserker'&&L('barbarian')>=6;
+ if(kind==='save'){
+  if(w==='poison'||w==='disease'){if(L('monk')>=10)IM('Purity of Body');if(subOf(c,'druid')==='land'&&L('druid')>=10)IM('Nature’s Ward')}
+  if(w==='frightened'){if(L('paladin')>=10&&!cs.some(k=>INCAP.includes(k)))IM('Aura of Courage');if(bn.has('Heroism'))IM('Heroism');if(ber)IM('Mindless Rage')}
+  if(w==='charmed'&&ber)IM('Mindless Rage');
+  if(w==='sleep'&&R_FEY.includes(r))IM('Fey Ancestry');
+  if(w==='poison'&&(r==='hill-dwarf'||r==='mountain-dwarf'))A('Dwarven Resilience');
+  if(w==='poison'&&r==='stout-halfling')A('Stout Resilience');
+  if(w==='frightened'&&R_HAL.includes(r))A('Brave');
+  if(w==='charmed'&&R_FEY.includes(r))A('Fey Ancestry');
+  if(mg&&R_GN.includes(r)&&['int','wis','cha'].includes(ab))A('Gnome Cunning');
+  if(ab==='dex'&&L('barbarian')>=2&&!cs.some(k=>['Blinded','Deafened'].concat(INCAP).includes(k)))A('Danger Sense');
+  if(ab==='dex'&&bn.has('Haste'))A('Haste')}
+ if((kind==='save'||kind==='check')&&ab==='str'){if(bn.has('Rage'))A('Rage');if(bn.has('Enlarge'))A('Enlarge');if(bn.has('Reduce'))D('Reduce')}
+ if(w==='sun'&&r==='drow'&&(kind==='attack'||(kind==='check'&&x.sk==='perception')))D('Sunlight Sensitivity');
+ return o}
+function rollMods(c,kind,ab,ctx){let a=0,d=0,fail='';const why=[];if(!c)return{a,d,fail,why,auto:''};
+ const tf=traitFx(c,kind,ab,ctx);a+=tf.a;d+=tf.d;tf.why.forEach(x=>why.push(x));
  (c.conds||[]).forEach(n=>{const f=COND_FX[n];if(!f)return;
   if(kind==='attack'&&f.attack){f.attack>0?a++:d++;why.push((f.attack>0?'+':'−')+n)}
   if(kind==='check'&&f.check){d++;why.push('−'+n)}
   if(kind==='save'){if(f.failSD&&(ab==='str'||ab==='dex')&&!fail)fail=n;if(f.saveDex&&ab==='dex'){d++;why.push('−'+n)}}});
  if(c.encVar&&(kind==='attack'||((kind==='check'||kind==='save')&&['str','dex','con'].includes(ab)))&&encLevel(c)===2){d++;why.push('−çok yüklü')}
  const ex=exhLv(c);if(ex>=1&&kind==='check'){d++;why.push('−Exhaustion '+ex)}if(ex>=3&&(kind==='attack'||kind==='save')){d++;why.push('−Exhaustion '+ex)}
- return{a,d,fail,why}}
+ return{a,d,fail,why,auto:tf.auto}}
+function saveNotes(c){const out=[];const base=new Set();AB.forEach(ab=>traitFx(c,'save',ab,{}).why.forEach(x=>base.add(x)));
+ RWHY.filter(([k])=>k&&k!=='sun').forEach(([k,n])=>{const s=new Set();let im='';AB.forEach(ab=>{const f=traitFx(c,'save',ab,{why:k});f.why.forEach(x=>{if(!base.has(x)&&x[0]==='+')s.add(x.slice(1))});if(f.auto)im=f.auto});if(im)out.push(n+': bağışık ('+im+')');else if(s.size)out.push(n+': avantaj ('+[...s].join(', ')+')')});
+ base.forEach(x=>{if(x[0]==='+')out.push(x.slice(1)+': avantaj ('+(x==='+Danger Sense'||x==='+Haste'?'DEX':'STR')+' save)')});
+ if(lvOf(c,'paladin')>=6)out.push('Aura of Protection: tüm save’lere +'+Math.max(1,mod(c,'cha'))+' (eklendi)');if(R_HAL.includes(c.race))out.push('Lucky: doğal 1’ler yeniden atılır');return out}
+function saveNotesHTML(c){const l=saveNotes(c);return l.length?'<p class="mute" style="margin-top:6px">Otomatik: '+l.map(esc).join(' · ')+'</p>':''}
 function speedVal(c){let v=(RACES[c.race]||RACES.custom).sp+speedBonus(c)-encPen(c);const ex=exhLv(c);if(ex>=5||(c.conds||[]).some(n=>COND_FX[n]&&COND_FX[n].speed0))return 0;if(ex>=2)v=Math.floor(v/2);return v}
 // Tek d20 atışı (durum etkileri + elle seçilen mod). Sonuç: {k,total,det,fail}
-function d20calc(c,kind,ab,bonus,manual){const m=rollMods(c,kind,ab);let a=m.a,d=m.d;if(manual===1)a++;if(manual===-1)d++;
+function d20calc(c,kind,ab,bonus,manual,ctx){const m=rollMods(c,kind,ab,ctx);if(m.auto)return{auto:m.auto,fail:'',total:null,k:null,det:'Bağışık ('+m.auto+') · otomatik başarılı'};let a=m.a,d=m.d;if(manual===1)a++;if(manual===-1)d++;
  if(c&&kind&&inspArm&&inspArm===c.id&&c.insp&&!m.fail){a++;m.why.push('+Inspiration');c.insp=0;inspArm=null;save(c);setTimeout(()=>{if(c===cur)renderHead()},0)}
  if(m.fail)return{fail:m.fail,total:null,k:null,det:'Otomatik başarısız ('+m.fail+')'};
- const mode=a&&d?0:a?1:d?-1:0;const r1=1+Math.floor(Math.random()*20),r2=1+Math.floor(Math.random()*20);const k=mode===1?Math.max(r1,r2):mode===-1?Math.min(r1,r2):r1;
+ const mode=a&&d?0:a?1:d?-1:0;let r1=1+Math.floor(Math.random()*20),r2=1+Math.floor(Math.random()*20);
+ // Halfling Lucky: kullanılan d20'de doğal 1 → bir kez yeniden at (avantaj/dezavantajda 1 olan zarlardan biri)
+ if(c&&R_HAL.includes(c.race)&&(r1===1||(mode&&r2===1))){const used1=mode===0?r1===1:mode===1?Math.min(r1,r2)===1:true;if(used1){const nr=1+Math.floor(Math.random()*20);if(r1===1)r1=nr;else r2=nr;m.why.push('+Lucky (1 → '+nr+')')}}
+ const k=mode===1?Math.max(r1,r2):mode===-1?Math.min(r1,r2):r1;
  const why=m.why.length?' · '+m.why.join(', '):'';const det=(mode?r1+' / '+r2+(mode===1?' (avantaj':' (dezavantaj')+')':''+r1)+(a&&d?' (avantaj ve dezavantaj birbirini götürdü)':'')+' '+sgn(bonus)+why+(k===20?' · KRİTİK!':k===1?' · doğal 1':'');
  const bd=c?buffRoll(c,kind):{n:0,txt:''};return{k,total:k+bonus+bd.n,det:det+(bd.txt?' · '+bd.txt:''),fail:''}}
-function d20(label,bonus,kind,ab){const r=d20calc(kind?cur:null,kind,ab,bonus,adv);if(r.fail){show(label,'✗',r.det);rollShare(label,'✗',r.det);return}show(label,r.total,r.det);rollShare(label,r.total,r.det)}
-function dmgRoll(label,dice,bonus,crit){const m=dice.match(/(\d*)d(\d+)/);if(!m){show(label,(+dice||1)+bonus,'');return}let n=+(m[1]||1)*(crit?2:1);const r=rollDice(n+'d'+m[2]);show(label,r.t+bonus,'['+r.r.join(', ')+'] '+sgn(bonus));rollShare(label+(crit?' (kritik)':''),r.t+bonus,'')}
+function d20(label,bonus,kind,ab){const r=d20calc(kind?cur:null,kind,ab,bonus,adv);if(r.auto){show(label,'✓',r.det);rollShare(label,'✓',r.det);return}if(r.fail){show(label,'✗',r.det);rollShare(label,'✗',r.det);return}show(label,r.total,r.det);rollShare(label,r.total,r.det)}
+function dmgRoll(label,dice,bonus,crit){const m=dice.match(/(\d*)d(\d+)/);if(!m){show(label,(+dice||1)+bonus,'');return}let n=+(m[1]||1)*(crit?2:1);const sav=crit&&savageOk(cur,label);if(sav)n++;const r=rollDice(n+'d'+m[2]);show(label,r.t+bonus,'['+r.r.join(', ')+'] '+sgn(bonus)+(sav?' · +Savage Attacks':''));rollShare(label+(crit?' (kritik)':''),r.t+bonus,'')}
+function savageOk(c,label){if(!c||c.race!=='half-orc')return false;const n=String(label).replace(/ hasar$/,'');const it=(c.inv||[]).find(i=>i.kind==='weapon'&&i.name===n);if(!it)return false;const w=WPN.find(x=>x[0]===(it.ref||it.name));return!!w&&!/ammo/i.test(w[4])}
 function show(label,total,det){rollLog.unshift({label,total,det,t:new Date().toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})});rollLog=rollLog.slice(0,30);const t=$('#toast');t.innerHTML='<div style="font-size:14px;color:#b9b4a8">'+esc(label)+'</div><b>'+esc(total)+'</b><div style="font-size:13px;color:#b9b4a8">'+esc(det)+'</div>';t.style.display='block';clearTimeout(show.t);show.t=setTimeout(()=>t.style.display='none',2600)}
 
 /* ================= MODAL ================= */
@@ -864,9 +926,9 @@ function renderSheet(){const c=cur;const r=RACES[c.race]||RACES.custom;
  '<div class="li" style="margin-top:6px"><span class="n"><b>Exhaustion</b> <span class="mute">'+(exhLv(c)?'seviye '+exhLv(c)+': '+EXH.slice(1,exhLv(c)+1).join(' · '):'yok')+'</span></span><div class="pool"><button class="btn sm" data-exh="-1" aria-label="Exhaustion azalt">−</button><b style="min-width:28px">'+exhLv(c)+'</b><button class="btn sm" data-exh="1" aria-label="Exhaustion artır">+</button></div></div>'+concHTML(c)+buffsHTML(c)+resHTML(c)+
  (c.conds.length?'<div class="mute" style="margin-top:6px">'+c.conds.filter(k=>COND_FX[k]).map(k=>'<b>'+esc(k)+':</b> '+COND_FX[k].note).join('<br>')+'<br><i>Zar etkileri otomatik uygulanır.</i></div>':'')+(exhLv(c)>=6?'<p style="color:var(--red);font-weight:700">Exhaustion 6: karakter ölür.</p>':'')+dmLogHTML(c)+'</div>';
  const sp2=saveProf(c);
- h+='<div class="card"><h2>Kurtarma Zarları</h2>'+AB.map(a=>'<div class="li"><span class="dot'+(sp2.has(a)?' on':'')+'"></span><span class="n">'+ABT[a]+'</span><button class="btn sm" data-roll-save="'+a+'">'+sgn(saveVal(c,a))+'</button></div>').join('')+'</div>';
+ h+='<div class="card"><h2>Kurtarma Zarları</h2>'+AB.map(a=>'<div class="li"><span class="dot'+(sp2.has(a)?' on':'')+'"></span><span class="n">'+ABT[a]+'</span><button class="btn sm" data-roll-save="'+a+'">'+sgn(saveVal(c,a))+'</button></div>').join('')+saveNotesHTML(c)+'</div>';
  const ck=CL[c.classes[0].c].sk;
- h+='<div class="card"><h2>Beceriler</h2><p class="mute">Daireye dokun: yok → yeterli → expertise. '+CL[c.classes[0].c].n+': '+ck[0]+' skill seç (“sınıf” etiketliler).'+(jack(c)?' Jack of All Trades dahil.':'')+'</p>'+SK.map(([k,n,a])=>{const p=c.skills[k]||0;return'<div class="li"><button class="dot'+(p===1?' on':p===2?' ex':'')+'" data-skill="'+k+'">'+(p===2?'E':'')+'</button><span class="n">'+n+' <span class="mute">'+ABN[a]+'</span>'+(ck[1].includes(k)&&ck[1].length<18?'<span class="tag t">sınıf</span>':'')+'</span><button class="btn sm" data-roll-sk="'+k+'">'+sgn(skillVal(c,k,a))+'</button></div>'}).join('')+
+ h+='<div class="card"><h2>Beceriler</h2><p class="mute">Daireye dokun: yok → yeterli → expertise. '+CL[c.classes[0].c].n+': '+ck[0]+' skill seç (“sınıf” etiketliler).'+(jack(c)?' Jack of All Trades dahil.':'')+'</p>'+SK.map(([k,n,a])=>{const p=skP(c,k);return'<div class="li"><button class="dot'+(p===1?' on':p===2?' ex':'')+'" data-skill="'+k+'">'+(p===2?'E':'')+'</button><span class="n">'+n+' <span class="mute">'+ABN[a]+'</span>'+(ck[1].includes(k)&&ck[1].length<18?'<span class="tag t">sınıf</span>':'')+(raceSk(c,k)?'<span class="tag">ırk</span>':'')+'</span><button class="btn sm" data-roll-sk="'+k+'">'+sgn(skillVal(c,k,a))+'</button></div>'}).join('')+
  '<p class="mute">Pasif Perception: '+(10+skillVal(c,'perception','wis'))+' · Pasif Investigation: '+(10+skillVal(c,'investigation','int'))+' · Pasif Insight: '+(10+skillVal(c,'insight','wis'))+'</p></div>';
  h+='</div><div>';
  // kaynaklar
@@ -886,7 +948,7 @@ function renderSheet(){const c=cur;const r=RACES[c.race]||RACES.custom;
  // özellikler
  const chs=choicesFor(c);if(chs.length||lvOf(c,'artificer')>=2)h+='<div class="card"><h2>Sınıf Seçimleri</h2>'+chs.map(g=>'<div class="li" style="align-items:flex-start"><span class="n"><b>'+esc(g.t)+'</b> <span class="mute">'+CL[g.k].n+' · '+g.sel.length+'/'+g.max+'</span><br>'+(g.sel.length?g.sel.map(n=>'<span class="chip sel">'+esc(n)+'</span>').join(''):'<span class="mute">Henüz seçilmedi</span>')+'</span><button class="btn sm'+(g.sel.length<g.max?' b':'')+'" data-choose="'+g.id+'">Seç</button></div>').join('')+(lvOf(c,'artificer')>=2?'<div class="li" style="align-items:flex-start"><span class="n"><b>Infusion’lar</b> <span class="mute">Artificer · '+c.infKnown.length+'/'+CL.artificer.known[lvOf(c,'artificer')-1]+' bilinen, '+c.infused.length+'/'+infMax(c)+' aktif</span><br>'+(c.infKnown.length?c.infKnown.map(n=>'<span class="chip sel">'+esc(n)+'</span>').join(''):'<span class="mute">Henüz seçilmedi</span>')+'</span><button class="btn sm" data-a="goinf">Aç</button></div>':'')+'</div>';
  h+=compsHTML(c);
- h+='<div class="card"><h2>Özellikler</h2><details><summary>Irk: '+esc(r.n)+'</summary><p>'+esc(r.t)+'</p></details>'+(c.feats||[]).map((f,i)=>'<div class="li"><span class="n"><b>Feat:</b> '+esc(f.n)+' <span class="mute">(sv '+esc(f.l)+')</span></span><button class="btn sm" data-featdel="'+i+'">Sil</button></div>').join('')+(c.bg?'<details><summary>Background: '+esc(c.bg)+'</summary><p class="mute">Background özelliklerini notlara yazabilirsin.</p></details>':'')+
+ h+='<div class="card"><h2>Özellikler</h2>'+((RTRAITS[c.race]||[]).length?RTRAITS[c.race].map(t=>'<details><summary>'+esc(t[0])+' <span class="tag t">'+esc(r.n)+'</span></summary><p>'+esc(t[1])+'</p></details>').join(''):'<details><summary>Irk: '+esc(r.n)+'</summary><p>'+esc(r.t)+'</p></details>')+(c.feats||[]).map((f,i)=>'<div class="li"><span class="n"><b>Feat:</b> '+esc(f.n)+' <span class="mute">(sv '+esc(f.l)+')</span></span><button class="btn sm" data-featdel="'+i+'">Sil</button></div>').join('')+(c.bg?'<details><summary>Background: '+esc(c.bg)+'</summary><p class="mute">Background özelliklerini notlara yazabilirsin.</p></details>':'')+
  c.classes.map(x=>{const C=CL[x.c];let f=C.f.filter(y=>y[0]<=x.l).map(y=>'<details><summary>'+y[1]+' <span class="tag">'+C.n+' '+y[0]+'</span></summary><p>'+y[2]+'</p></details>').join('');
   const asis=C.asi.filter(l=>l<=x.l);if(asis.length)f+='<details><summary>Ability Score Improvement ×'+asis.length+' <span class="tag">'+C.n+'</span></summary><p>'+ASI_TXT+' Seviyeler: '+asis.join(', ')+'.</p></details>';
   const S=C.subs[x.s];if(S)f+=S.f.filter(y=>y[0]<=x.l).map(y=>'<details><summary>'+y[1]+' <span class="tag t">'+S.n+'</span></summary><p>'+y[2]+'</p></details>').join('');
@@ -1317,6 +1379,7 @@ function concCheck(c){if(c.conc&&(c.conds||[]).some(k=>INCAP.includes(k)))concBr
 function onDamage(c,total,before){if(!(total>0))return;const mx=hpMax(c);
  if(before>0&&c.hp<=0){const rest=total-(before+(c._tAbs||0));c.ds=0;c.df=0;
   if(rest>=mx){c.df=3;concBreak(c,'öldü');show('Anında ölüm','💀',c.name+': kalan hasar maksimum HP’ye eşit ya da fazla');plog('death',c.name+' büyük hasarla anında öldü');return}
+  if(c.race==='half-orc'&&!(+(c.res&&c.res.rel)||0)){c.res=c.res||{};c.res.rel=1;c.hp=1;show('Relentless Endurance','1 HP',c.name+' 0 yerine 1 HP’de kaldı (uzun dinlenmeye kadar 1 kez)');plog('down',c.name+': Relentless Endurance ile 1 HP’de kaldı');if(c.conc){const dc=Math.max(10,Math.floor(total/2));lreqPush(c,'conc',{dc,spell:c.conc,label:'CON save (concentration)'})}return}
   if(!c.conds.includes('Unconscious')){c.conds=c.conds.concat('Unconscious');c.koAuto=1}concBreak(c,'0 HP');lreqDrop(c,'conc');show('0 HP',c.name,'Bilinçsizsin; sıran gelince ölüm save’i at');plog('down',c.name+' 0 HP’ye düştü');return}
  if(before<=0&&c.hp<=0){if(total>=mx){c.df=3;show('Öldün','💀','0 HP’deyken maksimum HP kadar hasar');plog('death',c.name+' öldü');return}c.df=Math.min(3,(+c.df||0)+1);show('0 HP’de hasar','+1 başarısız ölüm save’i','Kritik vuruşsa bir tane daha işaretle');if(c.df>=3)plog('death',c.name+' öldü');return}
  if(c.conc){const dc=Math.max(10,Math.floor(total/2));lreqPush(c,'conc',{dc,spell:c.conc,label:'CON save (concentration)'})}}
@@ -1407,24 +1470,28 @@ function rollModalDM(key){const keys=key==='all'?'all':key;
  '<label class="fl">Tür</label><select id="rqT">'+Object.entries(RT).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')+'</select>'+
  '<label class="fl">Ne?</label><select id="rqK"></select>'+
  '<div class="grid2"><div><label class="fl">Mod</label><select id="rqA"><option value="0">Normal</option><option value="1">Avantaj</option><option value="-1">Dezavantaj</option></select></div><div><label class="fl">DC (isteğe bağlı)</label><input id="rqD" type="number" inputmode="numeric" placeholder="ör. 13"></div></div>'+
- '<p class="mute">DC sadece sende kalır. Oyuncuların aktif durumları (Poisoned, Exhaustion…) zara otomatik eklenir.</p>'+
+ '<div class="grid2"><div><label class="fl">Ne için?</label><select id="rqW">'+RWHY.map(([k,n])=>'<option value="'+k+'">'+n+'</option>').join('')+'</select></div><div><label class="fl">&nbsp;</label><label class="row" style="gap:6px;align-items:center"><input type="checkbox" id="rqM" style="width:auto"> Kaynak büyülü</label></div></div><div id="rqP" class="mute" style="margin-top:6px"></div>'+
+ '<p class="mute">DC sadece sende kalır. Oyuncuların aktif durumları (Poisoned, Exhaustion…), ırk ve sınıf avantajları (Brave, Dwarven Resilience, Fey Ancestry, Gnome Cunning, Danger Sense, Aura of Courage…) ve Halfling Lucky zara otomatik eklenir.</p>'+
  '<div class="row" style="margin-top:10px"><button class="btn b" data-m="rqsecret" data-k="'+esc(keys)+'">Gizli at (oyuncu bilmez)</button><button class="btn p" data-m="rqask" data-k="'+esc(keys)+'">Oyuncudan iste</button><button class="btn" data-m="close">Vazgeç</button></div>');
  const fill=()=>{const t=$('#rqT').value;$('#rqK').innerHTML=t==='skill'?SK.map(s=>'<option value="'+s[0]+'"'+(s[0]==='perception'?' selected':'')+'>'+s[1]+'</option>').join(''):t==='init'?'<option value="dex">DEX</option>':AB.map(a=>'<option value="'+a+'"'+(a==='wis'?' selected':'')+'>'+ABN[a]+' ('+ABT[a]+')</option>').join('')};
- fill();$('#rqT').onchange=fill}
+ const prev=()=>{const t=$('#rqT').value,k0=$('#rqK').value,sp=rollSpec(t,k0),x=rqCtx(sp);const l=rqTargets(keys).map(({c})=>{const f=traitFx(c,sp.kind,sp.ab,x);return f.auto?esc(c.name)+': bağışık ('+esc(f.auto)+')':f.why.length?esc(c.name)+': '+f.why.map(esc).join(', '):''}).filter(Boolean);$('#rqP').innerHTML=l.length?'Otomatik: '+l.join(' · '):''};
+ fill();prev();$('#rqT').onchange=()=>{fill();prev()};$('#rqK').onchange=prev;$('#rqW').onchange=prev;$('#rqM').onchange=prev}
+function rqCtx(sp){const w=($('#rqW')||{}).value||'',m=!!($('#rqM')||{}).checked;return{why:w,magic:m,sk:sp&&sp.sk}}
+const rqLabel=(sp,x)=>sp.label+(x.why?' · '+(RWHY.find(r=>r[0]===x.why)||['',''])[1]:'')+(x.magic&&x.why!=='spell'?' (büyülü)':'');
 function rqTargets(k){const l=allPartyChars();return k==='all'?l:l.filter(({c,m})=>m.id+'|'+c.id===k)}
-function dmRollSecret(k){const t=$('#rqT').value,key=$('#rqK').value,adv0=+$('#rqA').value,dcv=$('#rqD').value,dc=dcv===''?null:+dcv;const sp=rollSpec(t,key);
- const rows=rqTargets(k).map(({c})=>{const b=rollBonus(c,t,key);const r=d20calc(c,sp.kind,sp.ab,b,adv0);return{n:c.name,total:r.total,det:r.det,fail:!!r.fail,pass:dc==null?null:(r.fail?false:r.total>=dc)}});
- const g={id:uidGen(),label:sp.label,dc,adv:adv0,secret:true,at:Date.now(),rows};dmRollsSet([g].concat(dmRollsGet()));closeM();dmRefresh();show('Gizli zar',sp.label,rows.length+' karakter · sonuçlar DM panelinde')}
-async function dmRollAsk(k){const t=$('#rqT').value,key=$('#rqK').value,adv0=+$('#rqA').value,dcv=$('#rqD').value,dc=dcv===''?null:+dcv;const sp=rollSpec(t,key);const rid=uidGen();const tg=rqTargets(k);
- const g={id:rid,label:sp.label,dc,adv:adv0,secret:false,at:Date.now(),rows:tg.map(({c,m})=>({n:c.name,cid:c.id,mid:m.id}))};dmRollsSet([g].concat(dmRollsGet()));closeM();
- let ok=0;for(const{c,m}of tg)if(await dmSend(m.id,c.id,'roll',{rid,type:t,key,adv:adv0,label:sp.label}))ok++;dmRefresh();show('Zar istendi',sp.label,ok+' oyuncuya gönderildi')}
+function dmRollSecret(k){const t=$('#rqT').value,key=$('#rqK').value,adv0=+$('#rqA').value,dcv=$('#rqD').value,dc=dcv===''?null:+dcv;const sp=rollSpec(t,key),x=rqCtx(sp);
+ const rows=rqTargets(k).map(({c})=>{const b=rollBonus(c,t,key);const r=d20calc(c,sp.kind,sp.ab,b,adv0,x);return{n:c.name,total:r.total,det:r.det,fail:!!r.fail,auto:!!r.auto,pass:dc==null?null:(r.auto?true:r.fail?false:r.total>=dc)}});
+ const g={id:uidGen(),label:rqLabel(sp,x),dc,adv:adv0,secret:true,at:Date.now(),rows};dmRollsSet([g].concat(dmRollsGet()));closeM();dmRefresh();show('Gizli zar',sp.label,rows.length+' karakter · sonuçlar DM panelinde')}
+async function dmRollAsk(k){const t=$('#rqT').value,key=$('#rqK').value,adv0=+$('#rqA').value,dcv=$('#rqD').value,dc=dcv===''?null:+dcv;const sp=rollSpec(t,key),x=rqCtx(sp);const rid=uidGen();const tg=rqTargets(k);
+ const g={id:rid,label:rqLabel(sp,x),dc,adv:adv0,secret:false,at:Date.now(),rows:tg.map(({c,m})=>({n:c.name,cid:c.id,mid:m.id}))};dmRollsSet([g].concat(dmRollsGet()));closeM();
+ let ok=0;for(const{c,m}of tg)if(await dmSend(m.id,c.id,'roll',{rid,type:t,key,adv:adv0,label:rqLabel(sp,x),why:x.why,magic:x.magic?1:0}))ok++;dmRefresh();show('Zar istendi',rqLabel(sp,x),ok+' oyuncuya gönderildi')}
 async function dmReqLoad(){if(!isDM())return;try{const{data}=await sb.from('dm_events').select('id,char_id,payload,done,result').eq('from_dm',uid);dmReqRes={};(Array.isArray(data)?data:[]).forEach(e=>{const rid=e.payload&&e.payload.rid;if(rid)dmReqRes[rid+'|'+e.char_id]=e});if(isView('party')&&dmView)dmRefresh()}catch(e){}}
 function dmRollSub(){if(dmRollUnsub){try{dmRollUnsub()}catch(e){}dmRollUnsub=null}if(!isDM())return;let dead=false;dmReqLoad();const ch=sb.channel('dmr-'+uid+'-'+Math.random().toString(36).slice(2,7)).on('postgres_changes',{event:'UPDATE',schema:'public',table:'dm_events',filter:'from_dm=eq.'+uid},()=>{if(!dead)dmReqLoad()}).subscribe();const iv=setInterval(()=>{if(!dead)dmReqLoad()},15000);dmRollUnsub=()=>{dead=true;clearInterval(iv);try{sb.removeChannel(ch)}catch(e){}}}
 function dmRollsHTML(){const l=dmRollsGet();if(!l.length)return'';
  return'<div class="card"><h2>Zar sonuçları <button class="btn sm" style="float:right;font-family:inherit" data-dm="rclear">Temizle</button></h2>'+l.map(g=>'<div style="margin-top:8px"><b>'+esc(g.label)+'</b> <span class="mute">'+(g.dc!=null?'DC '+esc(g.dc)+' · ':'')+(g.adv===1?'avantaj · ':g.adv===-1?'dezavantaj · ':'')+(g.secret?'gizli':'oyuncudan istendi')+' · '+esc(new Date(g.at).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}))+'</span>'+
-  g.rows.map(r=>{let tot=r.total,det=r.det,fail=r.fail,wait=false;if(!g.secret){const e=dmReqRes[g.id+'|'+r.cid];if(e&&e.done&&e.result&&!e.result.skipped){tot=e.result.total;det=e.result.det;fail=!!e.result.fail}else wait=true}
-   const pass=g.dc==null||wait?null:(fail?false:tot>=g.dc);
-   return'<div class="li"><span class="n">'+esc(r.n)+'<br><span class="mute" style="font-size:13px">'+(wait?'bekleniyor…':esc(det||''))+'</span></span><span class="v"'+(pass===false?' style="color:var(--red)"':pass?' style="color:var(--teal)"':'')+'>'+(wait?'…':fail?'✗':esc(tot))+(pass===true?' ✓':pass===false&&!fail?' ✗':'')+'</span></div>'}).join('')+'</div>').join('')+'</div>'}
+  g.rows.map(r=>{let tot=r.total,det=r.det,fail=r.fail,auto=!!r.auto,wait=false;if(!g.secret){const e=dmReqRes[g.id+'|'+r.cid];if(e&&e.done&&e.result&&!e.result.skipped){tot=e.result.total;det=e.result.det;fail=!!e.result.fail;auto=!!e.result.auto}else wait=true}
+   const pass=wait?null:auto?true:g.dc==null?null:(fail?false:tot>=g.dc);
+   return'<div class="li"><span class="n">'+esc(r.n)+'<br><span class="mute" style="font-size:13px">'+(wait?'bekleniyor…':esc(det||''))+'</span></span><span class="v"'+(pass===false?' style="color:var(--red)"':pass?' style="color:var(--teal)"':'')+'>'+(wait?'…':auto?'bağışık':fail?'✗':esc(tot))+(pass===true?' ✓':pass===false&&!fail?' ✗':'')+'</span></div>'}).join('')+'</div>').join('')+'</div>'}
 // Oyuncu tarafı: istek çubuğu
 async function rollReq(e,c){if(!c){await evDone(e,{skipped:'karakter bulunamadı'});return}if(!pendingReq.some(x=>x.id===e.id))pendingReq.push(e);reqBar()}
 let reqSeen='';
@@ -1436,8 +1503,8 @@ function reqBar(){let el=$('#reqBar');if(!pendingReq.length){if(el)el.remove();r
  if(e.kind==='loot'){el.innerHTML='<div><b>'+esc(p.src||'DM')+'</b> ödül gönderdi'+(c&&chars.length>1?' ('+esc(c.name)+')':'')+': '+esc(lootTxt(p))+(p.note?' <span class="mute">· '+esc(p.note)+'</span>':'')+(pendingReq.length>1?' <span class="mute">+'+(pendingReq.length-1)+'</span>':'')+'</div><div class="row" style="flex-wrap:nowrap;gap:6px"><button class="btn sm p" data-loot="'+esc(e.id)+'|1">Kabul</button><button class="btn sm" data-loot="'+esc(e.id)+'|0">Ret</button></div>';return}
  el.innerHTML='<div><b>'+esc(p.src||'DM')+'</b> senden <b>'+esc(p.label||'zar')+'</b> istiyor'+(c&&chars.length>1?' ('+esc(c.name)+')':'')+(+p.adv===1?' · avantaj':+p.adv===-1?' · dezavantaj':'')+(pendingReq.length>1?' <span class="mute">+'+(pendingReq.length-1)+'</span>':'')+'</div><button class="btn b" data-req="'+esc(e.id)+'">At</button>'}
 async function reqRoll(id){const i=pendingReq.findIndex(x=>x.id===id);if(i<0)return;const e=pendingReq[i],p=e.payload||{},c=chars.find(x=>x.id===e.char_id);pendingReq.splice(i,1);reqBar();if(!c){await evDone(e,{skipped:'karakter'});return}
- const sp=rollSpec(p.type,p.key),b=rollBonus(c,p.type,p.key),r=d20calc(c,sp.kind,sp.ab,b,+p.adv||0);show(sp.label+(chars.length>1?' · '+c.name:''),r.fail?'✗':r.total,r.det+' · DM’e gönderildi');
- await evDone(e,{total:r.total,det:r.det,fail:!!r.fail,k:r.k})}
+ const sp=rollSpec(p.type,p.key),x={why:String(p.why||''),magic:!!p.magic,sk:sp.sk},b=rollBonus(c,p.type,p.key),r=d20calc(c,sp.kind,sp.ab,b,+p.adv||0,x);show((p.label||sp.label)+(chars.length>1?' · '+c.name:''),r.auto?'✓':r.fail?'✗':r.total,r.det+' · DM’e gönderildi');
+ await evDone(e,{total:r.total,det:r.det,fail:!!r.fail,k:r.k,auto:r.auto?1:0})}
 /* ================= 11d: DM ÖZEL VERİSİ (hesapta) + HAZIRLIK ================= */
 let dmPriv=null,dmPrivT=null,dmPrivCode='';
 const DP0=()=>({notes:[],npcs:[],enc:[],rolls:[],loots:[]});
@@ -1652,7 +1719,7 @@ function partyView(mid,cid){const m=members.find(x=>x.id===mid)||{id:uid};const 
  const sp=c.classes.filter(x=>CL[x.c].cast).map(x=>{const a=(c.prep[x.c]||[]).concat(alwaysSpells(c,x)),k=(c.cants[x.c]||[]);return(a.length||k.length)?'<p><b>'+CL[x.c].n+'</b> · DC '+(8+pb(c)+mod(c,castAb(c,x))+(+scfg(c,x).dc||0))+'<br><span class="mute">'+esc(k.concat(a).join(', '))+'</span></p>':''}).join('');
  openM('<div class="row" style="gap:12px;flex-wrap:nowrap">'+avatar(c,72)+'<h2 style="margin:0">'+esc(c.name)+'</h2></div><p class="mute">'+esc((RACES[c.race]||RACES.custom).n+' · '+className(c)+(c.bg?' · '+c.bg:''))+' · PB '+sgn(pb(c))+'</p>'+
  '<div class="grid3">'+AB.map(a=>'<div class="ab"><div class="k">'+ABN[a]+'</div><div class="m">'+sgn(mod(c,a))+'</div><div class="s">'+score(c,a)+' · save '+sgn(saveVal(c,a))+'</div></div>').join('')+'</div>'+
- '<h3>Beceriler</h3><p>'+(SK.filter(([k])=>c.skills[k]).map(([k,n,a])=>esc(n)+' '+sgn(skillVal(c,k,a))+(c.skills[k]===2?' (E)':'')).join(' · ')||'<span class="mute">—</span>')+'</p>'+
+ '<h3>Beceriler</h3><p>'+(SK.filter(([k])=>skP(c,k)).map(([k,n,a])=>esc(n)+' '+sgn(skillVal(c,k,a))+(c.skills[k]===2?' (E)':'')).join(' · ')||'<span class="mute">—</span>')+'</p>'+
  '<h3>Saldırılar</h3>'+ws.map(it=>{const s=it.unarmed?unarmed(c):weaponStats(c,it);return'<div class="li"><span class="n">'+esc(it.name)+'</span><span class="mute">'+sgn(s.atk)+' · '+esc(s.dmg)+sgn(s.dmb)+'</span></div>'}).join('')+
  (R.length?'<h3>Kaynaklar</h3>'+R.map(x=>'<div class="li"><span class="n">'+esc(x[1])+'</span><span class="v">'+(x[2]?Math.max(0,x[2]-(+c.res[x[0]]||0))+'/'+x[2]:'∞')+'</span></div>').join(''):'')+
  (sp?'<h3>Büyüler</h3>'+sp:'')+(c.infused.length?'<h3>Aktif infusion’lar</h3><p>'+esc(c.infused.map(x=>x.inf).join(', '))+'</p>':'')+
