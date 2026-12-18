@@ -1156,6 +1156,20 @@ def main():
         a.fill('#hpAmt', '3'); a.click('[data-a=dmg]'); a.wait_for_timeout(100)
         check('Relentless ikinci kez çalışmaz', ev(a, "__t.cur.hp") == 0)
         no_overflow(a, 'ırk özellikleri')
+        # Variant Human 1. seviye feat'i, Dissonant Whispers
+        a.click('#newChar'); a.fill('#cName', 'Vh'); a.select_option('#cRace', 'variant-human'); a.select_option('.crow[data-ci="0"] .cC', 'bard'); a.select_option('.crow[data-ci="0"] .cL', '1'); a.click('[data-m=savechar]'); a.wait_for_timeout(200)
+        a.click('nav button[data-v=sheet]'); a.wait_for_timeout(100)
+        check('Variant Human: eksik feat uyarısı', 'Variant Human: 1. seviye feat’i seçilmedi' in a.inner_text('#missCard'))
+        tap(a, '#missCard [data-a=vhfeat]'); a.wait_for_timeout(100)
+        check('feat listesi öneriliyor', ev(a, "document.querySelectorAll('#featDL option').length") >= 40)
+        a.fill('#vhF', 'War Caster'); a.click('#modalIn [data-m=vhfeat]'); a.wait_for_timeout(150)
+        check('Variant Human feat eklendi', ev(a, "__t.cur.feats.map(f=>f.n+'|'+f.l+'|'+f.src).join()") == 'War Caster|1|race' and 'War Caster' in a.inner_text('#v-sheet') and 'Variant Human: 1. seviye' not in a.inner_text('#v-sheet'))
+        a.click('nav button[data-v=spells]'); a.wait_for_timeout(150)
+        check('Dissonant Whispers bard listesinde', a.locator('#v-spells [data-spinfo="Dissonant Whispers"]').count() == 1)
+        ev(a, "document.querySelector('#v-spells [data-spinfo=\"Dissonant Whispers\"]').click()"); a.wait_for_timeout(600)
+        check('Dissonant Whispers açıklaması', '3d6 psychic' in a.inner_text('#modalIn'))
+        a.click('#modalIn [data-m=close]') if a.locator('#modalIn [data-m=close]').count() else a.keyboard.press('Escape')
+        no_overflow(a, 'variant human')
         a.select_option('#charSel', prev_cid); a.wait_for_timeout(200)  # sonraki bölümler önceki karakterle devam eder
 
         # 35. Katlanır bölümler (varsayılan: ilk kart açık, diğerleri kapalı; durum hatırlanır)
