@@ -41,9 +41,14 @@ def main():
         ctx.expose_function('__sbq', server.handle)
         errors = []
 
-        def page(uid, preset=None):
+        def page(uid, preset=None, fold_open=True):
             pg = ctx.new_page()
             pg.add_init_script(f"window.__UID='{uid}';" + MOCK)
+            # Eski testler bölümler açıkken yazıldı: "Hep açık" ayarıyla başlar (katlama ayrıca test ediliyor).
+            if fold_open:
+                pg.add_init_script("if(!localStorage.getItem('kd_fold'))localStorage.setItem('kd_fold','open')")
+            else:  # ilk kez açan kullanıcı gibi: katlama ayarı ve hatırlanan durumlar yok (sekme başına bir kez)
+                pg.add_init_script("if(!sessionStorage.getItem('fold0')){sessionStorage.setItem('fold0','1');localStorage.removeItem('kd_fold');localStorage.removeItem('kd_folds')}")
             if preset is not None:
                 pg.add_init_script("if(!sessionStorage.getItem('seeded')){sessionStorage.setItem('seeded','1');"
                                    "localStorage.setItem('artcomp'," + json.dumps(json.dumps(preset)) + ")}")
@@ -1105,6 +1110,42 @@ def main():
         a.fill('#hpAmt', '10'); a.click('[data-a=dmg]'); a.wait_for_timeout(100)
         check('form düştü, artan hasar druide geçti', ev(a, "__t.cur.wsF||null") is None and ev(a, "__t.cur.hp") == hp0 - 4)
         no_overflow(a, 'wild shape')
+
+        # 35. Katlanır bölümler (varsayılan: ilk kart açık, diğerleri kapalı; durum hatırlanır)
+        f = page('alice', fold_open=False)
+        f.wait_for_timeout(300)
+        check('katlama: varsayılan kapalı modu', ev(f, "localStorage.getItem('kd_fold')") is None)
+        f.click('nav button[data-v=sheet]'); f.wait_for_timeout(150)
+        st = ev(f, "[...document.querySelectorAll('#v-sheet .card.fdbl')].map(c=>c.classList.contains('fold'))")
+        check('karakter sayfasında ilk kart açık, diğerleri kapalı', len(st) >= 3 and st[0] is False and all(st[1:]), str(st))
+        sk = "[...document.querySelectorAll('#v-sheet .card.fdbl')].find(c=>c.firstElementChild.textContent.startsWith('Beceriler'))"
+        check('kapalı kartın içi gizli', ev(f, f"getComputedStyle({sk}.children[1]).display") == 'none')
+        tap(f, '#v-sheet .card.fdbl.fold > h2:has-text(\"Beceriler\")'); f.wait_for_timeout(100)
+        check('başlığa basınca açılır', ev(f, f"!{sk}.classList.contains('fold')") and ev(f, f"getComputedStyle({sk}.children[1]).display") != 'none')
+        f.click('nav button[data-v=gear]'); f.click('nav button[data-v=sheet]'); f.wait_for_timeout(150)
+        check('yeniden çizimde açık kalır', ev(f, f"!{sk}.classList.contains('fold')"))
+        f.reload(); f.wait_for_timeout(500); f.click('nav button[data-v=sheet]'); f.wait_for_timeout(150)
+        check('sayfa yenilense de hatırlanır', ev(f, f"!{sk}.classList.contains('fold')"))
+        tap(f, '#v-sheet .card.fdbl > h2:has-text(\"Beceriler\")'); f.wait_for_timeout(100)
+        check('tekrar basınca kapanır', ev(f, f"{sk}.classList.contains('fold')"))
+        for v in ['spells', 'gear', 'ref', 'lib']:
+            f.click(f'nav button[data-v={v}]'); f.wait_for_timeout(150)
+            n = ev(f, f"document.querySelectorAll('#v-{v} .card.fdbl').length")
+            fo = ev(f, f"document.querySelectorAll('#v-{v} .card.fdbl.fold').length")
+            check(f'{v}: kartlar katlanır', n >= (3 if v == 'party' else 1) and fo == n - 1, f'{fo}/{n}')
+        g.click('nav button[data-v=party]'); g.wait_for_timeout(300)  # partideki sayfa (ayar değişikliği sonrası yeniden çizildi)
+        n = ev(g, "document.querySelectorAll('#v-party .card.fdbl').length"); fo = ev(g, "document.querySelectorAll('#v-party .card.fdbl.fold').length")
+        check('party: kartlar katlanır', n >= 3 and fo == n - 1, f'{fo}/{n}')
+        check('parti başlık kartı katlanmaz', ev(g, "!document.querySelector('#v-party .card').classList.contains('fdbl')"))
+        f.click('nav button[data-v=party]'); f.wait_for_timeout(150)
+        check('uyarı/savaş kartları katlanmaz', ev(f, "[...document.querySelectorAll('.view .card.fdbl')].every(c=>!/^(Yedek zamanı|Eksik seçimler|Savaş|Parti modu)/.test(c.firstElementChild.textContent))"))
+        f.click('#saveSt'); f.wait_for_timeout(150)
+        tap(f, '#modalIn [data-fold=open]'); f.wait_for_timeout(150)
+        f.click('#modalIn [data-m=close]') if f.locator('#modalIn [data-m=close]').count() else None
+        f.click('nav button[data-v=sheet]'); f.wait_for_timeout(150)
+        check('"Hep açık" seçilince hepsi açılır', ev(f, "document.querySelectorAll('#v-sheet .card.fold').length") == 0 and ev(f, "localStorage.getItem('kd_fold')") == 'open')
+        no_overflow(f, 'katlama')
+        f.close()
 
         check('konsol/sayfa hatası yok', not errors, '; '.join(errors[:5]))
         br.close()

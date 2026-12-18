@@ -80,6 +80,11 @@ header::after{content:"";position:absolute;right:-60px;top:-40px;width:240px;hei
 main{max-width:900px;margin:0 auto;padding:14px 14px 20px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:14px}
 .card h2{font-size:19px;margin-bottom:10px;color:var(--brass)}
+.card.fdbl>h2{cursor:pointer;-webkit-user-select:none;user-select:none}
+.card.fdbl>h2::after{content:'▾';color:var(--mute);font-size:15px;margin-inline-start:8px}
+.card.fold>h2::after{content:'▸'}
+.card.fold>h2{margin-bottom:0}
+.card.fold>:not(h2:first-child){display:none!important}
 .card h3{font-size:16px;margin:12px 0 6px}
 .mute{color:var(--mute);font-size:14px}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -365,7 +370,7 @@ function status(){const el=$('#saveSt');if(!el)return;const dev=st.ls||st.idb,wh
 function dirty(){save(cur);renderHead()}
 function saveModal(){const dev=st.ls||st.idb;openM('<h2>Kayıt</h2><p>Karakterlerin her değişiklikte otomatik kaydedilir; siteyi her açtığında kaldığın yerden devam edersin.</p>'+
  '<div class="li"><span class="n">Bu cihaz <span class="mute">(tarayıcı hafızası)</span></span><b style="color:'+(dev?'var(--teal)':'var(--red)')+'">'+(dev?'Açık':'Kullanılamıyor')+'</b></div>'+
- accountRow()+themeRow()+buzzRow()+pushRow()+installRow()+(window.claude?'<div class="li"><span class="n">Claude hesabın <span class="mute">(giriş yaptığın her cihazda aynı karakterler)</span></span><b style="color:'+(st.cloud?'var(--teal)':'var(--mute)')+'">'+(st.cloud?'Açık':db?'Bağlanıyor…':'Kapalı')+'</b></div>':'')+
+ accountRow()+themeRow()+foldRow()+buzzRow()+pushRow()+installRow()+(window.claude?'<div class="li"><span class="n">Claude hesabın <span class="mute">(giriş yaptığın her cihazda aynı karakterler)</span></span><b style="color:'+(st.cloud?'var(--teal)':'var(--mute)')+'">'+(st.cloud?'Açık':db?'Bağlanıyor…':'Kapalı')+'</b></div>':'')+
  '<p class="mute">'+chars.length+' karakter · '+lib.length+' kitaplık öğesi'+(lastSave?' · son kayıt '+new Date(lastSave).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}):'')+'</p>'+
  '<h3>Yedek dosyası</h3><p class="mute">Tarayıcı verisi silinirse diye ara sıra bir dosya yedeği al. Dosyayı yüklediğinde karakterler mevcutlarla birleştirilir; aynı karakterin yenisi kalır.</p><div class="row"><button class="btn p" data-m="dl">Dosyaya kaydet (.json)</button><label class="btn" style="display:inline-flex;align-items:center;cursor:pointer">Dosyadan yükle<input type="file" id="upFile" accept=".json,application/json,text/plain" style="display:none"></label></div><div id="dlFallback"></div><h3>Geçmiş sürümler</h3><p class="mute">Bu cihaz her karakterin son '+HIST_MAX+' halini saklar (silinenler dahil); hesapla giriş yaptıysan son '+HIST_CLOUD+' hali hesabında da durur. Yanlışlıkla bir şeyi bozduysan eski hale dönebilirsin.</p><button class="btn b" data-m="hist">Geçmişi aç</button><button class="btn" data-m="close" style="margin-top:12px">Kapat</button>');
  $('#upFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());const data=j.chars?j:{chars:[j]};const before=chars.length;mergeIn(data);chars.forEach(x=>save(x));save(null);closeM();renderAll();show('Yedek yüklendi','✓',(chars.length-before)+' yeni karakter · toplam '+chars.length)}catch(err){show('Dosya okunamadı','!','Bu sitenin yedek dosyası olmalı')}}}
@@ -1679,6 +1684,20 @@ const VIEWS={sheet:needChar(renderSheet),spells:needChar(renderSpells),infuse:ne
 // Yeniden çizimde açık bölümler (details) ve kaydırma konumu korunur
 const dKey=d=>{const sm=d.querySelector('summary');return(d.parentElement&&d.parentElement.id||'')+'|'+(sm?sm.textContent.replace(/\([^)]*\)/g,'').replace(/\s+/g,' ').trim():'')};
 Object.keys(VIEWS).forEach(k=>{const f=VIEWS[k];VIEWS[k]=function(){const el=document.getElementById('v-'+k);const open=el?[...el.querySelectorAll('details[open]')].map(dKey):[];const y=window.scrollY;const r=f.apply(this,arguments);if(el&&open.length){el.querySelectorAll('details').forEach(d=>{if(open.includes(dKey(d)))d.open=true});if(el.classList.contains('on')&&Math.abs(window.scrollY-y)>2)window.scrollTo(0,y)}return r}});
+// Bölümleri katla: her kartın başlığına (h2) basınca açılır/kapanır. Açık/kapalı durumu bu cihazda saklanır.
+// Varsayılan: her sayfada ilk kart açık, diğerleri kapalı (Ayarlar'dan "hep açık" seçilebilir). Uyarı kartları katlanmaz.
+const FOLD_NO=/^(Yedek zamanı|Hoş geldin|Eksik seçimler|Bu tur|Savaş|Zar sonuçları|Parti modu)/;
+let foldMap={};try{foldMap=JSON.parse(localStorage.getItem('kd_folds')||'{}')||{}}catch(e){foldMap={}}
+function foldMode(){try{return localStorage.getItem('kd_fold')==='open'?'open':'closed'}catch(e){return'closed'}}
+const foldTitle=c=>String(c.firstElementChild.textContent||'').replace(/\([^)]*\)/g,'').replace(/[\d▾▸]+/g,'').replace(/\s+/g,' ').trim();
+const foldOk=c=>c.tagName==='DIV'&&c.firstElementChild&&c.firstElementChild.tagName==='H2'&&!FOLD_NO.test(foldTitle(c));
+const foldKey=c=>{const v=c.closest('.view');return(v?v.id:'')+'|'+foldTitle(c).slice(0,40)};
+function foldApply(v){const cs=[...v.querySelectorAll('.card')].filter(foldOk);cs.forEach((c,i)=>{if(c.dataset.fd)return;c.dataset.fd='1';c.classList.add('fdbl');const k=foldKey(c);const o=k in foldMap?!!foldMap[k]:(foldMode()==='open'||i===0);c.classList.toggle('fold',!o)})}
+function foldSave(){try{localStorage.setItem('kd_folds',JSON.stringify(foldMap))}catch(e){}}
+document.querySelectorAll('.view').forEach(v=>{new MutationObserver(()=>foldApply(v)).observe(v,{childList:true,subtree:true});foldApply(v)});
+document.addEventListener('click',e=>{const h=e.target.closest('.card.fdbl>h2');if(!h||e.target.closest('button,a,input,select,label,textarea'))return;const c=h.parentElement;const o=!c.classList.toggle('fold');foldMap[foldKey(c)]=o;foldSave()});
+function foldRow(){const m=foldMode();return'<div class="li"><span class="n">Bölümler<br><span class="mute">Başlığa basınca açılır/kapanır</span></span><span>'+[['closed','Kapalı başlasın'],['open','Hep açık']].map(([k,n])=>'<button class="chip'+(m===k?' sel':'')+'" data-fold="'+k+'">'+n+'</button>').join('')+'</span></div>'}
+function foldSet(m){try{if(m==='open')localStorage.setItem('kd_fold','open');else localStorage.removeItem('kd_fold')}catch(e){}foldMap={};foldSave();document.querySelectorAll('.view .card.fdbl').forEach(c=>{delete c.dataset.fd;c.classList.remove('fdbl','fold')});document.querySelectorAll('.view').forEach(foldApply)}
 function renderAll(){renderHead();Object.values(VIEWS).forEach(f=>f())}
 function rerender(){if(!cur){VIEWS[document.querySelector('.view.on').id.slice(2)]();return}dirty();VIEWS[document.querySelector('.view.on').id.slice(2)]();if(cmOpen)cmRender()}
 function go(v){document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x.dataset.v===v));document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));VIEWS[v]()}
@@ -1706,7 +1725,7 @@ document.addEventListener('change',e=>{const c=cur,t=e.target;
  if(t.id==='mAc'){c.misc.ac=+t.value||0;dirty()}if(t.id==='mIn'){c.misc.init=+t.value||0;dirty()}if(t.id==='mSp'){c.misc.speed=+t.value||0;dirty()}});
 const toggleUse=(used,i)=>i<used?i:i+1;
 
-const SAFE_K=['shop','world','buy','dmrest','restgo','restno','dmms','msgo','theme','psum','lcat','unid','r20','rd','mon','spinfo','refadd','dres','cp','tool','craft','bagtake','ho','rsvp','dp','msg','lreq','req','loot','dmloot','dmall','dmpc','dmpcond','dmroll','dmrm','dmtab','dm','dmmode','dmhp','dmdel','dmcond','dmcondx','dminit','ref','lib','libdel','ncat','nfil','ndone','nedit','ndel','pview','kick','mir','mit'],SAFE_A=['turnend','buzz','push','unidnew','refconds','pasteparse','pasteadd','dresed','print','cpnew','toolnew','craftnew','bagcoin','bagput','honew','schedset','schedics','cmopen','cmclose','cmturn','bfnew','bftick','install','plogclr','pwch','rcnew','ptitle','dmquit','gocombat','dmclaim','newc','fbin','fbout','savem','pcreate','pjoin','pleave','pcopy','pinit','nadd','libimp','libexp'],SAFE_M=['restsend','msgo','msundo','gen','gen2npc','hist','histgo','unsave','unidgo','cpsave','cpdel','tladd','cradd','bagput','bcput','bctake','bcshare','hosave','hodel','schsave','bfadd','castdo','srdone','plogclr','msgsend','encrow','encsave','nbsave','aufg','fgdo','pwdo','rccopy','ptsave','dmquit','lootrow','lootsend','rqsecret','rqask','pcond','pexh','leavedm','npcadd','dcadd','diset','dire','cend','close','auin','auup','dl','fbcopy','nesave','ndel','die','expr','stats','savechar','std','kickdo'];
+const SAFE_K=['fold','shop','world','buy','dmrest','restgo','restno','dmms','msgo','theme','psum','lcat','unid','r20','rd','mon','spinfo','refadd','dres','cp','tool','craft','bagtake','ho','rsvp','dp','msg','lreq','req','loot','dmloot','dmall','dmpc','dmpcond','dmroll','dmrm','dmtab','dm','dmmode','dmhp','dmdel','dmcond','dmcondx','dminit','ref','lib','libdel','ncat','nfil','ndone','nedit','ndel','pview','kick','mir','mit'],SAFE_A=['turnend','buzz','push','unidnew','refconds','pasteparse','pasteadd','dresed','print','cpnew','toolnew','craftnew','bagcoin','bagput','honew','schedset','schedics','cmopen','cmclose','cmturn','bfnew','bftick','install','plogclr','pwch','rcnew','ptitle','dmquit','gocombat','dmclaim','newc','fbin','fbout','savem','pcreate','pjoin','pleave','pcopy','pinit','nadd','libimp','libexp'],SAFE_M=['restsend','msgo','msundo','gen','gen2npc','hist','histgo','unsave','unidgo','cpsave','cpdel','tladd','cradd','bagput','bcput','bctake','bcshare','hosave','hodel','schsave','bfadd','castdo','srdone','plogclr','msgsend','encrow','encsave','nbsave','aufg','fgdo','pwdo','rccopy','ptsave','dmquit','lootrow','lootsend','rqsecret','rqask','pcond','pexh','leavedm','npcadd','dcadd','diset','dire','cend','close','auin','auup','dl','fbcopy','nesave','ndel','die','expr','stats','savechar','std','kickdo'];
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const c=cur,d=t.dataset;
  if(!cur&&!(SAFE_K.some(k=>d[k]!=null)||SAFE_A.includes(d.a)||SAFE_M.includes(d.m)))return;
  if(d.rollAb){d20(ABT[d.rollAb]+' kontrolü',mod(c,d.rollAb)+(jack(c)?Math.floor(pb(c)/2):0),'check',d.rollAb);return}
@@ -1750,6 +1769,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(d.editIt){editItemModal(d.editIt);return}
  if(d.add){addModal(d.add,d.pre);return}
  if(d.theme){themeSet(d.theme==='auto'?'':d.theme);saveModal();return}
+ if(d.fold){foldSet(d.fold);saveModal();return}
  if(d.psum){sessSumModal(d.psum);return}
  if(d.shop&&isDM()){dmShopClick(d.shop);return}
  if(d.world&&isDM()){dmWorldClick(d.world);return}
